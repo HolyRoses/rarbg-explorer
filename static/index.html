@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RARBG Explorer</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="RARBG Explorer home">
+      <span class="brand-icon" aria-hidden="true">R</span>
+      <span>RARBG<span class="brand-subtitle">SQLite Explorer</span></span>
+    </a>
+    <nav class="side-nav" aria-label="Category families">
+      <h2>Collections</h2>
+      <button class="side-link active" type="button" data-category="" aria-current="true">
+        <span class="collection-dot tone-all"></span><span>All entries</span><span class="side-count" id="all-count">—</span>
+      </button>
+      <div id="collections"></div>
+    </nav>
+    <div class="source">
+      <span class="source-label"><span class="database-icon" aria-hidden="true"></span> Local database</span>
+      <strong id="source-name">rarbg_db.sqlite</strong>
+      <span id="source-size">Read-only</span>
+    </div>
+  </aside>
+  <main>
+    <header class="page-head">
+      <div>
+        <h1>Archive explorer</h1>
+        <p>Browse release metadata from the RARBG SQLite archive.</p>
+      </div>
+      <span class="status-badge"><span></span> Read-only</span>
+    </header>
+    <section class="stats" aria-label="Archive summary">
+      <div class="stat"><span>Total entries</span><strong id="entry-count">—</strong></div>
+      <div class="stat"><span>Categories</span><strong id="category-count">—</strong></div>
+      <div class="stat"><span>Recorded date range</span><strong id="date-range">—</strong></div>
+    </section>
+    <section class="catalog" aria-label="Browse entries">
+      <form id="search-form" class="search-panel">
+        <div class="search-row">
+          <label class="search-box">
+            <span class="search-icon" aria-hidden="true"></span>
+            <input type="search" id="query" name="q" placeholder="Search release titles…" aria-label="Search catalog" maxlength="180">
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+          <select id="field" name="field" aria-label="Search field">
+            <option value="title">Title</option>
+            <option value="imdb">IMDb ID</option>
+            <option value="hash">Info hash</option>
+            <option value="external">External ID</option>
+            <option value="id">Entry ID</option>
+          </select>
+          <button type="submit" class="primary">Search</button>
+        </div>
+        <div class="filter-row">
+          <label class="filter"><span>Category</span><select id="category" name="category"><option value="">All categories</option></select></label>
+          <label class="filter"><span>Sort</span><select id="order" name="order"><option value="desc">Highest ID first</option><option value="asc">Lowest ID first</option></select></label>
+          <button id="date-toggle" class="secondary date-toggle" type="button" aria-controls="date-filters" aria-expanded="false">Date range <span aria-hidden="true">⌄</span></button>
+          <button id="reset" class="text-button reset" type="button" hidden>Clear filters</button>
+        </div>
+        <div id="date-filters" class="date-filters" hidden>
+          <label>From <input id="from-date" name="from" type="date"></label>
+          <label>Through <input id="to-date" name="to" type="date"></label>
+          <button class="secondary" type="submit">Apply dates</button>
+        </div>
+      </form>
+      <div class="results-head">
+        <div><h2 id="results-title">All entries</h2><p id="results-status" role="status" aria-live="polite">Opening catalog…</p></div>
+        <label class="page-size"><span>Rows per page</span><select id="page-size"><option>15</option><option selected>30</option><option>60</option><option>100</option></select></label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th scope="col">Title</th><th scope="col">Category</th><th scope="col">Date recorded</th><th scope="col" class="right">Size</th><th scope="col" class="imdb-column">IMDb ID</th>
+            <th scope="col" class="magnet-column">Magnet</th>
+          </tr></thead>
+          <tbody id="entries"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty" hidden>
+        <h3 id="empty-title">No matching entries</h3><p id="empty-message">Try a different search or broaden your filters.</p>
+      </div>
+      <footer class="pager">
+        <span id="page-number">Page 1</span>
+        <div><button type="button" id="previous" class="secondary" disabled>← Previous</button><button type="button" id="next" class="secondary" disabled>Next →</button></div>
+      </footer>
+    </section>
+  </main>
+  <div id="magnet-notice" class="magnet-notice" role="status"></div>
+  <dialog id="details" aria-labelledby="detail-title">
+    <div class="detail-head"><span>Entry details</span><form method="dialog"><button type="submit" class="secondary close" aria-label="Close details">×</button></form></div>
+    <h2 id="detail-title"></h2>
+    <dl id="detail-fields"></dl>
+    <p id="copy-status" role="status" aria-live="polite"></p>
+    <details class="magnet-builder" id="magnet-builder" hidden>
+      <summary>Build magnet link</summary>
+      <div class="magnet-controls">
+        <label for="trackers">Trackers (optional)</label>
+        <p id="tracker-hint">Use one announce URL per line. Clear the list to build a trackerless link.</p>
+        <textarea id="trackers" rows="4" aria-describedby="tracker-hint" spellcheck="false"></textarea>
+        <label for="magnet-link">Magnet link</label>
+        <textarea id="magnet-link" rows="3" readonly spellcheck="false"></textarea>
+        <div class="magnet-actions">
+          <button id="copy-magnet" type="button" class="primary">Copy magnet link</button>
+          <p id="magnet-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </details>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Serve a read-only browser for the RARBG SQLite catalog."""
+import argparse
+import json
+import re
+import sqlite3
+import webbrowser
+from contextlib import closing
+from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+APP_DIR = Path(__file__).resolve().parent
+FIELDS = "id, hash, title, dt, cat, size, ext_id, imdb"
+SEARCH_FIELDS = {"id": "id", "hash": "hash", "external": "ext_id", "imdb": "imdb"}
+GROUPS = {
+    "movies": ("Movies", "movies"),
+    "tv": ("TV", "tv"),
+    "music": ("Music", "music"),
+    "games": ("Games", "games"),
+    "software": ("Software", "software"),
+    "books": ("Books", "ebooks"),
+    "adult": ("Adult", "xxx"),
+}
+ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/app.css": ("app.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+}
+
+
+def connect(path):
+    database = sqlite3.connect(path.as_uri() + "?mode=ro")
+    database.row_factory = sqlite3.Row
+    database.execute("PRAGMA query_only = ON")
+    return database
+
+
+def metadata(path):
+    with closing(connect(path)) as database:
+        rows = database.execute("SELECT cat, count(*) AS total FROM items GROUP BY cat")
+        categories = {row["cat"]: row["total"] for row in rows}
+        first, last = database.execute("SELECT min(dt), max(dt) FROM items").fetchone()
+
+    groups = []
+    for key, (label, prefix) in GROUPS.items():
+        names = sorted(name for name in categories if name == prefix or name.startswith(prefix + "_"))
+        if names:
+            groups.append({"key": key, "label": label, "categories": names})
+    other = sorted(set(categories) - {name for group in groups for name in group["categories"]})
+    if other:
+        groups.append({"key": "other", "label": "Other", "categories": other})
+
+    return {
+        "file": path.name,
+        "bytes": path.stat().st_size,
+        "total": sum(categories.values()),
+        "firstDate": first,
+        "lastDate": last,
+        "categories": categories,
+        "groups": groups,
+    }
+
+
+def integer(value, label):
+    if not re.fullmatch(r"[0-9]{1,19}", value) or not 0 < int(value) <= 2**63 - 1:
+        raise ValueError(f"{label} must be a positive integer.")
+    return int(value)
+
+
+def day(value):
+    try:
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+            return date.fromisoformat(value).isoformat()
+    except ValueError:
+        pass
+    raise ValueError("Enter dates in YYYY-MM-DD format.")
+
+
+def escape_like(word):
+    return word.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+
+
+def browse(database, meta, params):
+    def get(key, default=""):
+        return params.get(key, [default])[0]
+
+    conditions, values = [], []
+    category = get("category")
+    total = meta["total"]
+    if category:
+        if category in meta["categories"]:
+            names = [category]
+        else:
+            names = next(
+                (group["categories"] for group in meta["groups"] if "group:" + group["key"] == category),
+                [],
+            )
+        if not names:
+            raise ValueError("Unknown category.")
+        placeholders = ", ".join("?" for _ in names)
+        conditions.append(f"cat IN ({placeholders})")
+        values.extend(names)
+        total = sum(meta["categories"][name] for name in names)
+
+    term = get("q").strip()
+    field = get("field", "title")
+    if field not in ("title", *SEARCH_FIELDS):
+        raise ValueError("Unknown search field.")
+    if len(term) > 180:
+        raise ValueError("Search is limited to 180 characters.")
+    if term:
+        total = None
+        if field == "title":
+            conditions.append("title LIKE ? ESCAPE '!'")
+            values.append("%" + "%".join(escape_like(word) for word in term.split()) + "%")
+        elif field == "hash":
+            conditions.append("hash IN (?, ?)")
+            values.extend((term.upper(), term.lower()))
+        else:
+            conditions.append(f"{SEARCH_FIELDS[field]} = ?")
+            if field == "id":
+                values.append(integer(term, "Entry ID"))
+            else:
+                values.append(term.lower() if field == "imdb" else term)
+
+    start, end = get("from"), get("to")
+    if start:
+        conditions.append("dt >= ?")
+        values.append(day(start))
+    if end:
+        conditions.append("dt <= ?")
+        values.append(day(end) + " 23:59:59.999999")
+    if start and end and start > end:
+        raise ValueError("The start date must be on or before the end date.")
+    if start or end:
+        total = None
+
+    order = get("order", "desc")
+    if order not in {"asc", "desc"}:
+        raise ValueError("Unknown sort order.")
+    after = get("after")
+    if after:
+        operator = "<" if order == "desc" else ">"
+        conditions.append(f"id {operator} ?")
+        values.append(integer(after, "Page cursor"))
+    limit = integer(get("limit", "30"), "Page size")
+    if limit not in {15, 30, 60, 100}:
+        raise ValueError("Choose 15, 30, 60, or 100 entries per page.")
+
+    where = " WHERE " + " AND ".join(conditions) if conditions else ""
+    rows = database.execute(
+        f"SELECT {FIELDS} FROM items{where} ORDER BY id {order.upper()} LIMIT ?",
+        [*values, limit + 1],
+    ).fetchall()
+    return {
+        "rows": [dict(row) for row in rows[:limit]],
+        "total": total,
+        "next": rows[limit - 1]["id"] if len(rows) > limit else None,
+    }
+
+
+class ExplorerServer(ThreadingHTTPServer):
+    def __init__(self, port, database):
+        self.database = database
+        self.meta = metadata(database)
+        self.assets = {
+            url: ((APP_DIR / "static" / name).read_bytes(), mime)
+            for url, (name, mime) in ASSETS.items()
+        }
+        super().__init__(("127.0.0.1", port), ExplorerHandler)
+
+
+class ExplorerHandler(BaseHTTPRequestHandler):
+    def reply(self, status, body, mime):
+        self.send_response(status)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def json(self, status, data):
+        self.reply(status, json.dumps(data).encode("utf-8"), "application/json; charset=utf-8")
+
+    def do_GET(self):
+        port = self.server.server_port
+        if self.headers.get("Host") not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+            self.json(403, {"error": "Use the address printed by the local server."})
+            return
+
+        url = urlsplit(self.path)
+        try:
+            if url.path in self.server.assets:
+                self.reply(200, *self.server.assets[url.path])
+            elif url.path == "/api/catalog":
+                self.json(200, self.server.meta)
+            elif url.path == "/api/items":
+                params = parse_qs(url.query, max_num_fields=12)
+                with closing(connect(self.server.database)) as database:
+                    result = browse(database, self.server.meta, params)
+                self.json(200, result)
+            else:
+                self.json(404, {"error": "This page was not found."})
+        except ValueError as error:
+            self.json(400, {"error": str(error)})
+        except sqlite3.Error as error:
+            self.log_error("%s", error)
+            self.json(500, {"error": "The SQLite query failed. See the server terminal for details."})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", type=Path, default=APP_DIR / "database" / "rarbg_db.sqlite")
+    parser.add_argument("--port", type=int, default=8765, help="use 0 for an available port")
+    parser.add_argument("--open", action="store_true", help="open the explorer in your browser")
+    args = parser.parse_args()
+    path = args.db.expanduser().resolve()
+    if not path.is_file():
+        parser.exit(1, f"Database file not found: {path}\n")
+
+    try:
+        server = ExplorerServer(args.port, path)
+    except (OSError, sqlite3.Error, OverflowError) as error:
+        parser.exit(1, f"Could not start the explorer: {error}\n")
+
+    with server:
+        url = f"http://127.0.0.1:{server.server_port}/"
+        print(f"RARBG Explorer · {url}\nPress Control-C to stop.", flush=True)
+        if args.open:
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()
