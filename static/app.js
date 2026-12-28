@@ -291,12 +291,22 @@ function renderRow(row) {
   imdb.append(imdbTitle(row.imdb));
   const magnet = element("td", undefined, "magnet-column");
   if (infoHashPattern.test(row.hash)) {
+    const listingName = row.title || "entry " + row.id;
     const shortcut = element("button", "🧲", "magnet-shortcut");
     shortcut.type = "button";
     shortcut.title = "Copy magnet link";
-    shortcut.setAttribute("aria-label", "Copy magnet link for " + (row.title || "entry " + row.id));
+    shortcut.setAttribute("aria-label", "Copy magnet link for " + listingName);
     shortcut.addEventListener("click", () => copyListingMagnet(row));
-    magnet.append(shortcut);
+
+    const launch = element("button", "🚀", "magnet-shortcut");
+    launch.type = "button";
+    launch.title = "Open in BitTorrent client";
+    launch.setAttribute("aria-label", "Open " + listingName + " in BitTorrent client");
+    launch.addEventListener("click", () => {
+      const link = buildListingMagnet(row);
+      if (link) window.location.assign(link);
+    });
+    magnet.append(shortcut, launch);
   } else {
     magnet.textContent = "—";
   }
@@ -328,14 +338,19 @@ function selectMagnetLink() {
   magnetStatus.textContent = "Press Control-C or Command-C to copy the selected link.";
 }
 
-async function copyListingMagnet(row) {
+function buildListingMagnet(row) {
   const { link } = buildMagnet(row, trackers.value);
   if (!link) {
     showDetails(row);
     magnetBuilder.open = true;
     trackers.focus();
-    return;
   }
+  return link;
+}
+
+async function copyListingMagnet(row) {
+  const link = buildListingMagnet(row);
+  if (!link) return;
   try {
     await navigator.clipboard.writeText(link);
   } catch {

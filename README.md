@@ -24,6 +24,6 @@ The server prints its local URL. It uses port 8765 by default. Pass `--port 0` t
 - Select a category family in the sidebar or an individual SQLite category in the filter bar. The date range uses the timestamps stored in the archive.
 - Open any title to see all eight fields, including the original category code, exact byte size, and identifiers. Press `/` to focus search and Escape to close record details.
 - Click an IMDb ID in the table or in the record details to open its IMDb title page in a new tab.
-- Click 🧲 in the listings to build and copy a magnet link in one step. The shortcut uses the current tracker list.
+- Click 🧲 in the listings to copy a magnet link, or 🚀 to open it in your default BitTorrent client. Both buttons use the current tracker list.
 - Expand **Build magnet link** in an entry's details to copy a link built from its hash, title, and available byte size. Edit the prefilled tracker list one URL per line, or clear it for a trackerless link.
 

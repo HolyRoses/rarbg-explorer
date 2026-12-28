@@ -183,8 +183,8 @@ th:nth-child(2) { width: 142px; }
 th:nth-child(3) { width: 124px; }
 th:nth-child(4) { width: 91px; }
 th:nth-child(5) { width: 116px; }
-th.magnet-column { width: 64px; }
-.magnet-column:last-child { padding: 4px; text-align: center; }
+th.magnet-column { width: 82px; }
+.magnet-column:last-child { padding: 4px; text-align: center; white-space: nowrap; }
 .magnet-shortcut {
   width: 34px;
   height: 34px;
@@ -195,6 +195,7 @@ th.magnet-column { width: 64px; }
   font-size: 17px;
 }
 .magnet-shortcut:hover { background: var(--accent-wash); }
+.magnet-shortcut + .magnet-shortcut { margin-left: 2px; }
 .magnet-notice {
   position: fixed;
   right: 18px;
