@@ -4,7 +4,9 @@ A local, read-only browser for the RARBG SQLite catalog. It requires Python 3 an
 
 ## Run locally
 
-Place `rarbg_db.sqlite` in `database/` at the repo root. Create the directory if needed. Git ignores everything in `database/`, including the SQLite file and its ZIP archive.
+The source archive, `rarbg_db.zip`, has the BitTorrent info hash `a2ca83e177df5cb1966dfc1d262bc751e4987405`. The ZIP and SQLite database are excluded from the repository.
+
+Place the extracted `rarbg_db.sqlite` in the Git-ignored `database/` directory at the repo root. Create the directory if needed.
 
 Double-click **Open Explorer.command** on macOS to open the catalog in your browser. Leave the Terminal window open while browsing. Press Control-C in that window to stop the server.
 
