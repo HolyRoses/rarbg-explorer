@@ -180,8 +180,9 @@ th:nth-child(3) { width: 124px; }
 th:nth-child(4) { width: 91px; }
 th:nth-child(5) { width: 116px; }
 th.magnet-column { width: 82px; }
-.magnet-column:last-child { padding: 4px; text-align: center; white-space: nowrap; }
-.magnet-shortcut {
+th.ext-column { width: 46px; }
+.magnet-column, .ext-column:last-child { padding: 4px; text-align: center; white-space: nowrap; }
+.listing-shortcut {
   width: 34px;
   height: 34px;
   padding: 0;
@@ -190,8 +191,9 @@ th.magnet-column { width: 82px; }
   background: transparent;
   font-size: 17px;
 }
-.magnet-shortcut:hover { background: var(--accent-wash); }
-.magnet-shortcut + .magnet-shortcut { margin-inline-start: 2px; }
+.ext-column .listing-shortcut { display: inline-grid; place-items: center; text-decoration: none; }
+.listing-shortcut:hover { background: var(--accent-wash); }
+.listing-shortcut + .listing-shortcut { margin-inline-start: 2px; }
 .magnet-notice {
   position: fixed;
   inset-inline-end: 18px;
@@ -287,6 +289,7 @@ dialog::backdrop { background: #2e282368; }
   .filter select { max-width: 165px; }
 }
 @media (max-width: 475px) {
+  table { min-width: 390px; }
   th:nth-child(2) { width: 90px; }
   th:nth-child(3), .date-column { display: none; }
   th:nth-child(4) { width: 70px; }

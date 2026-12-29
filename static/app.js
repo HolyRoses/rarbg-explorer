@@ -332,15 +332,16 @@ function renderRow(row) {
   const imdb = element("td", undefined, "mono imdb-column");
   imdb.append(imdbTitle(row.imdb));
   const magnet = element("td", undefined, "magnet-column");
+  const ext = element("td", undefined, "ext-column");
   if (infoHashPattern.test(row.hash)) {
     const listingName = row.title || t("(Untitled)");
-    const shortcut = element("button", "🧲", "magnet-shortcut");
+    const shortcut = element("button", "🧲", "listing-shortcut");
     shortcut.type = "button";
     shortcut.title = t("Copy magnet link");
     shortcut.setAttribute("aria-label", t("Copy magnet link for {title}", { title: listingName }));
     shortcut.addEventListener("click", () => copyListingMagnet(row));
 
-    const launch = element("button", "🚀", "magnet-shortcut");
+    const launch = element("button", "🚀", "listing-shortcut");
     launch.type = "button";
     launch.title = t("Open in BitTorrent client");
     launch.setAttribute("aria-label", t("Open {title} in BitTorrent client", { title: listingName }));
@@ -349,10 +350,19 @@ function renderRow(row) {
       if (link) window.location.assign(link);
     });
     magnet.append(shortcut, launch);
+
+    const search = element("a", "🔍", "listing-shortcut");
+    search.href = `https://ext.to/browse/?hash=${row.hash.toUpperCase()}`;
+    search.target = "_blank";
+    search.rel = "noopener noreferrer";
+    search.title = "EXT.TO";
+    search.setAttribute("aria-label", `EXT.TO: ${listingName}`);
+    ext.append(search);
   } else {
     magnet.textContent = "—";
+    ext.textContent = "—";
   }
-  tr.append(title, kind, recorded, filesize, imdb, magnet);
+  tr.append(title, kind, recorded, filesize, imdb, magnet, ext);
   return tr;
 }
 
