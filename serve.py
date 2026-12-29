@@ -27,6 +27,7 @@ ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/i18n.js": ("i18n.js", "text/javascript; charset=utf-8"),
 }
 
 
@@ -169,6 +170,10 @@ class ExplorerServer(ThreadingHTTPServer):
             url: ((APP_DIR / "static" / name).read_bytes(), mime)
             for url, (name, mime) in ASSETS.items()
         }
+        self.assets.update({
+            f"/locales/{locale.name}": (locale.read_bytes(), "application/json; charset=utf-8")
+            for locale in (APP_DIR / "static" / "locales").glob("*.json")
+        })
         super().__init__(("127.0.0.1", port), ExplorerHandler)
 
 

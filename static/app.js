@@ -1,6 +1,7 @@
 "use strict";
 
 const byId = (id) => document.getElementById(id);
+const languagePicker = byId("language");
 const form = byId("search-form");
 const query = byId("query");
 const field = byId("field");
@@ -21,8 +22,7 @@ const magnetLink = byId("magnet-link");
 const copyMagnet = byId("copy-magnet");
 const magnetStatus = byId("magnet-status");
 const magnetNotice = byId("magnet-notice");
-const number = new Intl.NumberFormat("en-US");
-const month = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+let number, fractionalNumber, month, day;
 const categoriesToGroup = new Map();
 const placeholders = {
   title: "Search release titles…",
@@ -76,13 +76,30 @@ function size(bytes) {
     amount /= 1024;
     unit += 1;
   }
-  return `${amount.toLocaleString("en-US", { maximumFractionDigits: unit === 0 ? 0 : 2 })} ${units[unit]}`;
+  const formatter = unit === 0 ? number : fractionalNumber;
+  return `${formatter.format(amount)} ${units[unit]}`;
+}
+
+function formatDate(timestamp, formatter) {
+  const date = timestamp.slice(0, 10);
+  const value = new Date(date);
+  return Number.isNaN(value.getTime()) ? date : formatter.format(value);
+}
+
+function byteCount(bytes) {
+  return t(bytes === 1 ? "{count} byte" : "{count} bytes", { count: number.format(bytes) });
 }
 
 async function getJSON(path, signal) {
-  const response = await fetch(path, { signal });
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error);
+  let response, body;
+  try {
+    response = await fetch(path, { signal });
+    body = await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new Error(t("Could not reach the local server."));
+  }
+  if (!response.ok) throw new Error(t(body.error || "Could not reach the local server."));
   return body;
 }
 
@@ -100,33 +117,36 @@ function renderCatalog() {
   byId("source-size").textContent = size(catalog.bytes);
   if (catalog.firstDate && catalog.lastDate) {
     const range = byId("date-range");
-    const start = catalog.firstDate.slice(0, 10);
-    const end = catalog.lastDate.slice(0, 10);
-    range.textContent = `${month.format(new Date(start))} – ${month.format(new Date(end))}`;
-    range.title = `${start} through ${end}`;
+    range.textContent = `${formatDate(catalog.firstDate, month)} – ${formatDate(catalog.lastDate, month)}`;
+    range.title = `${formatDate(catalog.firstDate, day)} – ${formatDate(catalog.lastDate, day)}`;
   }
 
+  byId("collections").replaceChildren();
+  category.replaceChildren(category.options[0]);
+  categoriesToGroup.clear();
   for (const group of catalog.groups) {
+    const label = t(group.label);
     const value = "group:" + group.key;
     const count = group.categories.reduce((sum, code) => sum + catalog.categories[code], 0);
     const button = element("button", undefined, "side-link");
     button.type = "button";
     button.dataset.category = value;
     button.append(element("span", "", "collection-dot tone-" + group.key),
-      element("span", group.label), element("span", number.format(count), "side-count"));
+      element("span", label), element("span", number.format(count), "side-count"));
     byId("collections").append(button);
 
     const options = document.createElement("optgroup");
-    options.label = group.label;
-    if (group.categories.length > 1) addOption(options, value, "All " + group.label);
+    options.label = label;
+    if (group.categories.length > 1) addOption(options, value, t("All {group}", { group: label }));
     else button.dataset.category = group.categories[0];
     for (const code of group.categories) {
       categoriesToGroup.set(code, group);
-      const label = group.categories.length === 1 ? `${group.label} (${code})` : code;
-      addOption(options, code, label);
+      const optionLabel = group.categories.length === 1 ? `${label} (${code})` : code;
+      addOption(options, code, optionLabel);
     }
     category.append(options);
   }
+  category.value = state.category;
 }
 
 function urlState() {
@@ -160,12 +180,16 @@ function syncControls() {
   fromDate.value = state.from;
   toDate.value = state.to;
   pageSize.value = state.limit;
-  query.placeholder = placeholders[state.field] || placeholders.title;
+  query.placeholder = t(placeholders[state.field] || placeholders.title);
 
   const activeDates = Boolean(state.from || state.to);
   if (activeDates) toggleDates(true);
   dateToggle.classList.toggle("has-dates", activeDates);
   byId("reset").hidden = !(state.q || state.category || activeDates || state.order !== defaults.order);
+  syncCategoryNavigation();
+}
+
+function syncCategoryNavigation() {
   const group = categoriesToGroup.get(state.category);
   const highlighted = group && group.categories.length > 1 ? "group:" + group.key : state.category;
   for (const button of document.querySelectorAll(".side-link")) {
@@ -204,10 +228,10 @@ function showEmpty(title, message) {
 }
 
 function resultsTitle() {
-  if (state.q) return "Search results";
-  if (!state.category) return "All entries";
+  if (state.q) return t("Search results");
+  if (!state.category) return t("All entries");
   if (state.category.startsWith("group:")) {
-    return catalog.groups.find((group) => "group:" + group.key === state.category)?.label || "Entries";
+    return t(catalog.groups.find((group) => "group:" + group.key === state.category)?.label || "Entries");
   }
   return state.category;
 }
@@ -222,8 +246,8 @@ async function loadEntries() {
   if (cursor !== null) params.set("after", cursor);
 
   byId("results-title").textContent = resultsTitle();
-  byId("results-status").textContent = "Loading entries…";
-  byId("page-number").textContent = `Page ${number.format(cursors.length)}`;
+  byId("results-status").textContent = t("Loading entries…");
+  byId("page-number").textContent = t("Page {page}", { page: number.format(cursors.length) });
   byId("empty").hidden = true;
   entries.replaceChildren();
   followingCursor = null;
@@ -236,25 +260,29 @@ async function loadEntries() {
     for (const row of rows) fragment.append(renderRow(row));
     entries.append(fragment);
 
-    let summary = "0 entries";
+    let summary = t("{count} entries", { count: number.format(0) });
     if (rows.length) {
       const first = (cursors.length - 1) * Number(state.limit) + 1;
       const last = first + rows.length - 1;
-      summary = `${number.format(first)}–${number.format(last)}`;
-      if (total !== null) summary += " of " + number.format(total);
-      summary += total === 1 || (total === null && first === 1 && last === 1 && nextId === null)
-        ? " entry" : " entries";
+      const range = first === last ? number.format(first) : `${number.format(first)}–${number.format(last)}`;
+      if (total === 1 || (total === null && first === 1 && last === 1 && nextId === null)) {
+        summary = t("{count} entry", { count: number.format(1) });
+      } else if (total === null) {
+        summary = t("{range} entries", { range });
+      } else {
+        summary = t("{range} of {total} entries", { range, total: number.format(total) });
+      }
     } else {
-      showEmpty("No matching entries", "Try a different search or broaden your filters.");
+      showEmpty(t("No matching entries"), t("Try a different search or broaden your filters."));
     }
-    if (state.q) summary += ` for “${state.q}”`;
+    if (state.q) summary = t("{summary} for “{query}”", { summary, query: state.q });
     byId("results-status").textContent = summary;
     followingCursor = nextId;
     next.disabled = nextId === null;
   } catch (error) {
     if (controller !== pending || error.name === "AbortError") return;
-    byId("results-status").textContent = "Unable to load entries";
-    showEmpty("Query could not be loaded", error.message);
+    byId("results-status").textContent = t("Unable to load entries");
+    showEmpty(t("Query could not be loaded"), error.message);
   } finally {
     if (controller === pending) previous.disabled = cursors.length === 1;
   }
@@ -273,7 +301,7 @@ function imdbTitle(id) {
 function renderRow(row) {
   const tr = document.createElement("tr");
   const title = document.createElement("td");
-  const button = element("button", row.title || "(Untitled)", "title-button");
+  const button = element("button", row.title || t("(Untitled)"), "title-button");
   button.type = "button";
   button.addEventListener("click", () => showDetails(row));
   title.append(button);
@@ -282,26 +310,26 @@ function renderRow(row) {
   const group = categoriesToGroup.get(row.cat);
   kind.append(element("span", row.cat, "pill tone-" + (group?.key || "other")));
 
-  const recorded = element("td", row.dt.slice(0, 10), "mono date-column");
+  const recorded = element("td", formatDate(row.dt, day), "mono date-column");
   recorded.title = row.dt;
   const filesize = element("td", size(row.size), "mono right");
-  if (row.size !== null) filesize.title = number.format(row.size) + " bytes";
+  if (row.size !== null) filesize.title = byteCount(row.size);
 
   const imdb = element("td", undefined, "mono imdb-column");
   imdb.append(imdbTitle(row.imdb));
   const magnet = element("td", undefined, "magnet-column");
   if (infoHashPattern.test(row.hash)) {
-    const listingName = row.title || "entry " + row.id;
+    const listingName = row.title || t("(Untitled)");
     const shortcut = element("button", "🧲", "magnet-shortcut");
     shortcut.type = "button";
-    shortcut.title = "Copy magnet link";
-    shortcut.setAttribute("aria-label", "Copy magnet link for " + listingName);
+    shortcut.title = t("Copy magnet link");
+    shortcut.setAttribute("aria-label", t("Copy magnet link for {title}", { title: listingName }));
     shortcut.addEventListener("click", () => copyListingMagnet(row));
 
     const launch = element("button", "🚀", "magnet-shortcut");
     launch.type = "button";
-    launch.title = "Open in BitTorrent client";
-    launch.setAttribute("aria-label", "Open " + listingName + " in BitTorrent client");
+    launch.title = t("Open in BitTorrent client");
+    launch.setAttribute("aria-label", t("Open {title} in BitTorrent client", { title: listingName }));
     launch.addEventListener("click", () => {
       const link = buildListingMagnet(row);
       if (link) window.location.assign(link);
@@ -324,7 +352,9 @@ function buildMagnet(row, trackerText) {
     if (!tracker) continue;
     const url = URL.canParse(tracker) ? new URL(tracker) : null;
     if (!url?.hostname || !trackerProtocols.has(url.protocol) || /[\s\\]/.test(tracker)) {
-      return { error: `Enter a valid UDP, HTTP, or HTTPS tracker URL on line ${index + 1}.` };
+      return { error: t("Enter a valid UDP, HTTP, or HTTPS tracker URL on line {line}.", {
+        line: number.format(index + 1),
+      }) };
     }
     uniqueTrackers.add(tracker);
   }
@@ -335,7 +365,7 @@ function buildMagnet(row, trackerText) {
 function selectMagnetLink() {
   magnetLink.focus();
   magnetLink.select();
-  magnetStatus.textContent = "Press Control-C or Command-C to copy the selected link.";
+  magnetStatus.textContent = t("Press Control-C or Command-C to copy the selected link.");
 }
 
 function buildListingMagnet(row) {
@@ -359,7 +389,7 @@ async function copyListingMagnet(row) {
     selectMagnetLink();
     return;
   }
-  magnetNotice.textContent = "Magnet link copied.";
+  magnetNotice.textContent = t("Magnet link copied.");
   clearTimeout(magnetNoticeTimer);
   magnetNoticeTimer = setTimeout(() => { magnetNotice.textContent = ""; }, 2400);
 }
@@ -375,7 +405,7 @@ function updateMagnet() {
 }
 
 function showDetails(row) {
-  byId("detail-title").textContent = row.title || "(Untitled)";
+  byId("detail-title").textContent = row.title || t("(Untitled)");
   const details = byId("detail-fields");
   const status = byId("copy-status");
   status.textContent = "";
@@ -384,26 +414,27 @@ function showDetails(row) {
     ["Entry ID", row.id],
     ["Category", row.cat],
     ["Date recorded", row.dt],
-    ["Size", row.size, row.size === null ? "—" : `${size(row.size)} · ${number.format(row.size)} bytes`],
+    ["Size", row.size, row.size === null ? "—" : `${size(row.size)} · ${byteCount(row.size)}`],
     ["IMDb ID", row.imdb, imdbTitle(row.imdb)],
     ["External ID", row.ext_id],
     ["Info hash", row.hash],
   ];
   for (const [label, raw, display] of fields) {
+    const fieldLabel = t(label);
     const line = element("div", undefined, "detail-line");
-    line.append(element("dt", label));
+    line.append(element("dt", fieldLabel));
     const value = document.createElement("dd");
     value.append(display ?? (raw === null || raw === "" ? "—" : String(raw)));
     if (raw !== null && raw !== "") {
-      const copy = element("button", "Copy", "text-button");
+      const copy = element("button", t("Copy"), "text-button");
       copy.type = "button";
-      copy.setAttribute("aria-label", "Copy " + label.toLowerCase());
+      copy.setAttribute("aria-label", t("Copy {field}", { field: fieldLabel }));
       copy.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(String(raw));
-          status.textContent = label + " copied.";
+          status.textContent = t("{field} copied.", { field: fieldLabel });
         } catch {
-          status.textContent = "Clipboard unavailable. Select the value to copy it.";
+          status.textContent = t("Clipboard unavailable. Select the value to copy it.");
         }
       });
       value.append(" ", copy);
@@ -423,7 +454,7 @@ trackers.addEventListener("input", updateMagnet);
 copyMagnet.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(magnetLink.value);
-    magnetStatus.textContent = "Magnet link copied.";
+    magnetStatus.textContent = t("Magnet link copied.");
   } catch {
     selectMagnetLink();
   }
@@ -434,7 +465,7 @@ form.addEventListener("submit", (event) => {
   applyFilters();
 });
 field.addEventListener("change", () => {
-  query.placeholder = placeholders[field.value];
+  query.placeholder = t(placeholders[field.value] || placeholders.title);
 });
 category.addEventListener("change", () => applyFilters());
 order.addEventListener("change", () => applyFilters());
@@ -480,12 +511,39 @@ document.addEventListener("keydown", (event) => {
   query.focus();
 });
 
-getJSON("/api/catalog").then((meta) => {
+async function applyLanguage() {
+  languagePicker.disabled = true;
+  const locale = await localizePage(languagePicker.value);
+  number = new Intl.NumberFormat(locale);
+  fractionalNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  month = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" });
+  day = new Intl.DateTimeFormat(locale, {
+    year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC",
+  });
+  query.placeholder = t(placeholders[field.value] || placeholders.title);
+  byId("page-number").textContent = t("Page {page}", { page: number.format(cursors.length) });
+  for (const option of pageSize.options) {
+    option.textContent = number.format(Number(option.value));
+  }
+  if (catalog) {
+    renderCatalog();
+    syncCategoryNavigation();
+    loadEntries();
+  }
+  languagePicker.disabled = false;
+}
+
+languagePicker.value = savedLanguage();
+languagePicker.addEventListener("change", () => {
+  saveLanguage(languagePicker.value);
+  applyLanguage();
+});
+applyLanguage().then(() => getJSON("/api/catalog")).then((meta) => {
   catalog = meta;
   renderCatalog();
   state = urlState();
   resetPages();
 }).catch((error) => {
-  byId("results-status").textContent = "Unable to open catalog";
-  showEmpty("Catalog unavailable", error.message);
+  byId("results-status").textContent = t("Unable to open catalog");
+  showEmpty(t("Catalog unavailable"), error.message);
 });

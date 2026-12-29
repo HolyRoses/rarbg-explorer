@@ -18,6 +18,8 @@ python3 serve.py --open
 
 The server prints its local URL. It uses port 8765 by default. Pass `--port 0` to select an available port or `--db /path/to/rarbg_db.sqlite` to open a different copy of the same schema.
 
+The **Language** selector defaults to your browser's preferred languages on Windows and macOS. Pick a different language to override that choice, or select **Browser default** to resume automatic detection. The explorer remembers the selection for this browser and address. The interface is available in Bulgarian, English, French, German, Italian, Japanese, Korean, Portuguese, Russian, Simplified Chinese, Spanish, and Traditional Chinese, with English as the fallback. Dates and numbers use regional formatting, and archived titles, identifiers, and category codes appear as stored.
+
 ## Browse the catalog
 
 - Search titles by typing words in their original order. Spaces can match separators like dots. Select IMDb ID, info hash, external ID, or entry ID for an exact lookup.
