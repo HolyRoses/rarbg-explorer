@@ -24,6 +24,15 @@ Choose Spanish (Spain or Mexico) or French (France or Canada) to set regional da
 
 The interface supports Azerbaijani, Bengali, Bulgarian, Catalan, English, French, German, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Persian, Portuguese, Russian, Simplified Chinese, Spanish, and Traditional Chinese. English is the fallback. Hebrew and Persian use right-to-left layouts. Dates follow the Gregorian calendar and use regional formatting, as do numbers. Archived titles, identifiers, and category codes appear as stored.
 
+## Deploy with NGINX
+
+The configuration in [deploy](deploy/) uses NGINX, Gunicorn, systemd, and Certbot on Ubuntu. The example hostname is `rarbg.example.com`. NGINX serves the existing frontend and forwards `/api/` to the Python application over a Unix socket.
+
+1. Install Gunicorn and create a `rarbg-explorer` system user and group. Under `/var/www/rarbg.example.com/`, copy `static/` into `public/` and place `serve.py` and `wsgi.py` in `app/`.
+2. Copy the extracted SQLite file separately to `data/rarbg_db.sqlite`. Set the data directory to mode `0750` and the database to `0440`, both owned by `root:rarbg-explorer`. Install the service unit and enable it with systemd.
+3. Enable the port 80 server block from the NGINX configuration, then use Certbot's webroot authenticator with `/var/lib/letsencrypt` to issue a certificate for the hostname. Enable the HTTPS block once the certificate is present, then test and reload NGINX.
+4. Install `deploy/renew-nginx.sh` as an executable in Certbot's renewal deploy-hooks directory. It checks and reloads NGINX after this site's certificate renews. After replacing the app or database, restart the API service to refresh its catalog summary.
+
 ## Browse the catalog
 
 - Search titles by typing words in their original order. Spaces can match separators like dots. Select IMDb ID, info hash, external ID, or entry ID for an exact lookup.

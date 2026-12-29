@@ -32,7 +32,7 @@ ASSETS = {
 
 
 def connect(path):
-    database = sqlite3.connect(path.as_uri() + "?mode=ro")
+    database = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
     database.row_factory = sqlite3.Row
     database.execute("PRAGMA query_only = ON")
     return database

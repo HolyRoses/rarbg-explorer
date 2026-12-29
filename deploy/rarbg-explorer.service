@@ -1,0 +1,22 @@
+[Unit]
+Description=RARBG Explorer catalog API
+After=local-fs.target
+
+[Service]
+User=rarbg-explorer
+Group=www-data
+SupplementaryGroups=rarbg-explorer
+WorkingDirectory=/var/www/rarbg.example.com/app
+Environment=RARBG_DATABASE=/var/www/rarbg.example.com/data/rarbg_db.sqlite
+Environment=PYTHONDONTWRITEBYTECODE=1
+RuntimeDirectory=rarbg-explorer
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/gunicorn --bind unix:/run/rarbg-explorer/api.sock --umask 7 --workers 2 --threads 2 --preload wsgi:create_app()
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
