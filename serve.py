@@ -65,7 +65,7 @@ def metadata(path):
 
 
 def integer(value, label):
-    if not re.fullmatch(r"[0-9]{1,19}", value) or not 0 < int(value) <= 2**63 - 1:
+    if not re.fullmatch(r"\d{1,19}", value) or not 0 < int(value) <= 2**63 - 1:
         raise ValueError(f"{label} must be a positive integer.")
     return int(value)
 

@@ -18,14 +18,18 @@ python3 serve.py --open
 
 The server prints its local URL. It uses port 8765 by default. Pass `--port 0` to select an available port or `--db /path/to/rarbg_db.sqlite` to open a different copy of the same schema.
 
-The **Language** selector defaults to your browser's preferred languages on Windows and macOS. Pick a different language to override that choice, or select **Browser default** to resume automatic detection. The explorer remembers the selection for this browser and address. The interface is available in Bulgarian, English, French, German, Italian, Japanese, Korean, Portuguese, Russian, Simplified Chinese, Spanish, and Traditional Chinese, with English as the fallback. Dates and numbers use regional formatting, and archived titles, identifiers, and category codes appear as stored.
+The **Language** selector defaults to your browser's preferred languages on Windows and macOS. Pick a different language to override that choice, or select **Browser default** to resume automatic detection. The explorer remembers the selection for this browser and address.
+
+Choose Spanish (Spain or Mexico) or French (France or Canada) to set regional date and number formatting and open the corresponding IMDb title pages. Each pair shares the same interface translation.
+
+The interface supports Azerbaijani, Bengali, Bulgarian, Catalan, English, French, German, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Persian, Portuguese, Russian, Simplified Chinese, Spanish, and Traditional Chinese. English is the fallback. Hebrew and Persian use right-to-left layouts. Dates follow the Gregorian calendar and use regional formatting, as do numbers. Archived titles, identifiers, and category codes appear as stored.
 
 ## Browse the catalog
 
 - Search titles by typing words in their original order. Spaces can match separators like dots. Select IMDb ID, info hash, external ID, or entry ID for an exact lookup.
 - Select a category family in the sidebar or an individual SQLite category in the filter bar. The date range uses the timestamps stored in the archive.
 - Open any title to see all eight fields, including the original category code, exact byte size, and identifiers. Press `/` to focus search and Escape to close record details.
-- Click an IMDb ID in the table or in the record details to open its IMDb title page in a new tab.
+- Click an IMDb ID in the table or record details to open its title page in a new tab. Links use IMDb’s published locale paths when available, including separate versions for Spanish in Spain and French in Canada. Other locales use the standard IMDb title URL.
 - Click 🧲 in the listings to copy a magnet link, or 🚀 to open it in your default BitTorrent client. Both buttons use the current tracker list.
 - Expand **Build magnet link** in an entry's details to copy a link built from its hash, title, and available byte size. Edit the prefilled tracker list one URL per line, or clear it for a trackerless link.
 

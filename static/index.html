@@ -23,7 +23,7 @@
     </nav>
     <div class="source">
       <span class="source-label"><span class="database-icon" aria-hidden="true"></span><span data-translate>Local database</span></span>
-      <strong id="source-name">rarbg_db.sqlite</strong>
+      <strong><bdi id="source-name">rarbg_db.sqlite</bdi></strong>
       <span id="source-size" data-translate>Read-only</span>
     </div>
   </aside>
@@ -38,10 +38,19 @@
         <select id="language" disabled>
           <option value="" data-translate>Browser default</option>
           <option value="en" lang="en">English</option>
+          <option value="az" lang="az">Azərbaycanca</option>
           <option value="bg" lang="bg">Български</option>
+          <option value="bn" lang="bn">বাংলা</option>
+          <option value="ca" lang="ca">Català</option>
           <option value="de" lang="de">Deutsch</option>
-          <option value="es" lang="es">Español</option>
-          <option value="fr" lang="fr">Français</option>
+          <option value="es-ES" lang="es-ES">Español (España)</option>
+          <option value="es-MX" lang="es-MX">Español (México)</option>
+          <option value="fa" lang="fa" dir="rtl">فارسی</option>
+          <option value="fr-FR" lang="fr-FR">Français (France)</option>
+          <option value="fr-CA" lang="fr-CA">Français (Canada)</option>
+          <option value="he" lang="he" dir="rtl">עברית</option>
+          <option value="hi" lang="hi">हिन्दी</option>
+          <option value="id" lang="id">Bahasa Indonesia</option>
           <option value="it" lang="it">Italiano</option>
           <option value="ja" lang="ja">日本語</option>
           <option value="ko" lang="ko">한국어</option>
@@ -62,7 +71,7 @@
         <div class="search-row">
           <label class="search-box">
             <span class="search-icon" aria-hidden="true"></span>
-            <input type="search" id="query" name="q" placeholder="Search release titles…" aria-label="Search catalog" data-translate-label maxlength="180">
+            <input type="search" id="query" name="q" dir="auto" placeholder="Search release titles…" aria-label="Search catalog" data-translate-label maxlength="180">
             <kbd aria-hidden="true">/</kbd>
           </label>
           <select id="field" name="field" aria-label="Search field" data-translate-label>
@@ -93,7 +102,7 @@
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th scope="col" data-translate>Title</th><th scope="col" data-translate>Category</th><th scope="col" data-translate>Date recorded</th><th scope="col" class="right" data-translate>Size</th><th scope="col" class="imdb-column" data-translate>IMDb ID</th>
+            <th scope="col" data-translate>Title</th><th scope="col" data-translate>Category</th><th scope="col" data-translate>Date recorded</th><th scope="col" class="align-end" data-translate>Size</th><th scope="col" class="imdb-column" data-translate>IMDb ID</th>
             <th scope="col" class="magnet-column" data-translate>Magnet</th>
           </tr></thead>
           <tbody id="entries"></tbody>
@@ -111,7 +120,7 @@
   <div id="magnet-notice" class="magnet-notice" role="status"></div>
   <dialog id="details" aria-labelledby="detail-title">
     <div class="detail-head"><span data-translate>Entry details</span><form method="dialog"><button type="submit" class="secondary close" aria-label="Close details" data-translate-label>×</button></form></div>
-    <h2 id="detail-title"></h2>
+    <h2 id="detail-title"><bdi id="detail-name"></bdi></h2>
     <dl id="detail-fields"></dl>
     <p id="copy-status" role="status" aria-live="polite"></p>
     <details class="magnet-builder" id="magnet-builder" hidden>
@@ -119,9 +128,9 @@
       <div class="magnet-controls">
         <label for="trackers" data-translate>Trackers (optional)</label>
         <p id="tracker-hint" data-translate>Use one announce URL per line. Clear the list to build a trackerless link.</p>
-        <textarea id="trackers" rows="4" aria-describedby="tracker-hint" spellcheck="false"></textarea>
+        <textarea id="trackers" dir="ltr" rows="4" aria-describedby="tracker-hint" spellcheck="false"></textarea>
         <label for="magnet-link" data-translate>Magnet link</label>
-        <textarea id="magnet-link" rows="3" readonly spellcheck="false"></textarea>
+        <textarea id="magnet-link" dir="ltr" rows="3" readonly spellcheck="false"></textarea>
         <div class="magnet-actions">
           <button id="copy-magnet" type="button" class="primary" data-translate>Copy magnet link</button>
           <p id="magnet-status" role="status" aria-live="polite"></p>

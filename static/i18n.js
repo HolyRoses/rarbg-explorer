@@ -1,6 +1,12 @@
 "use strict";
 
-const interfaceLanguages = new Set(["en", "bg", "de", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh-Hans", "zh-Hant"]);
+const interfaceLanguages = new Set([
+  "en", "az", "bg", "bn", "ca", "de", "es", "fa", "fr", "he", "hi", "id", "it", "ja",
+  "ko", "pt", "ru", "zh-Hans", "zh-Hant",
+]);
+const regionalLanguageOptions = new Set(["es-ES", "es-MX", "fr-FR", "fr-CA"]);
+const regionalLanguageDefaults = new Map([["es", "es-MX"], ["fr", "fr-FR"]]);
+const rightToLeftLanguages = new Set(["fa", "he"]);
 const languageStorageKey = "rarbg-interface-language";
 
 function interfaceCode(tag) {
@@ -9,6 +15,9 @@ function interfaceCode(tag) {
 }
 
 function chooseLanguage(preferences, override) {
+  if (regionalLanguageOptions.has(override)) {
+    return { language: interfaceCode(override), locale: override };
+  }
   if (interfaceLanguages.has(override)) {
     const region = preferences.find((tag) => interfaceCode(tag) === override);
     return { language: override, locale: region || override };
@@ -32,6 +41,14 @@ let messages = {};
 function savedLanguage() {
   try {
     const value = localStorage.getItem(languageStorageKey);
+    const defaultRegion = regionalLanguageDefaults.get(value);
+    if (defaultRegion) {
+      const { locale } = chooseLanguage(languagePreferences, value);
+      const { region } = new Intl.Locale(locale);
+      const regionalChoice = `${value}-${region}`;
+      return regionalLanguageOptions.has(regionalChoice) ? regionalChoice : defaultRegion;
+    }
+    if (regionalLanguageOptions.has(value)) return value;
     return interfaceLanguages.has(value) ? value : "";
   } catch {
     return "";
@@ -67,7 +84,9 @@ async function localizePage(override) {
     }
   }
   messages = translations;
-  document.documentElement.lang = pageLanguage;
+  document.documentElement.lang = pageLanguage === language && regionalLanguageOptions.has(override)
+    ? override : pageLanguage;
+  document.documentElement.dir = rightToLeftLanguages.has(pageLanguage) ? "rtl" : "ltr";
   for (const [node, text] of translatableText) {
     node.textContent = t(text);
   }

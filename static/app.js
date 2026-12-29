@@ -23,6 +23,18 @@ const copyMagnet = byId("copy-magnet");
 const magnetStatus = byId("magnet-status");
 const magnetNotice = byId("magnet-notice");
 let number, fractionalNumber, month, day;
+let imdbTitlePrefix = "";
+// Locale prefixes advertised by IMDb title pages in their alternate links.
+const imdbLocalePrefixes = new Map([
+  ["de", "/de"],
+  ["es", "/es"],
+  ["es-ES", "/es-es"],
+  ["fr", "/fr"],
+  ["fr-CA", "/fr-ca"],
+  ["hi", "/hi"],
+  ["it", "/it"],
+  ["pt", "/pt"],
+]);
 const categoriesToGroup = new Map();
 const placeholders = {
   title: "Search release titles…",
@@ -289,30 +301,32 @@ async function loadEntries() {
 }
 
 function imdbTitle(id) {
-  if (!/^tt[0-9]+$/i.test(id)) return element("span", id || "—");
+  if (!/^tt[0-9]+$/i.test(id)) return element("bdi", id || "—");
 
   const link = element("a", id, "imdb-link");
-  link.href = "https://www.imdb.com/title/" + id.toLowerCase() + "/";
+  link.href = `https://www.imdb.com${imdbTitlePrefix}/title/${id.toLowerCase()}/`;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
+  link.dir = "ltr";
   return link;
 }
 
 function renderRow(row) {
   const tr = document.createElement("tr");
   const title = document.createElement("td");
-  const button = element("button", row.title || t("(Untitled)"), "title-button");
+  const button = element("button", undefined, "title-button");
   button.type = "button";
+  button.append(element("bdi", row.title || t("(Untitled)")));
   button.addEventListener("click", () => showDetails(row));
   title.append(button);
 
   const kind = document.createElement("td");
   const group = categoriesToGroup.get(row.cat);
-  kind.append(element("span", row.cat, "pill tone-" + (group?.key || "other")));
+  kind.append(element("bdi", row.cat, "pill tone-" + (group?.key || "other")));
 
   const recorded = element("td", formatDate(row.dt, day), "mono date-column");
   recorded.title = row.dt;
-  const filesize = element("td", size(row.size), "mono right");
+  const filesize = element("td", size(row.size), "mono align-end");
   if (row.size !== null) filesize.title = byteCount(row.size);
 
   const imdb = element("td", undefined, "mono imdb-column");
@@ -405,7 +419,7 @@ function updateMagnet() {
 }
 
 function showDetails(row) {
-  byId("detail-title").textContent = row.title || t("(Untitled)");
+  byId("detail-name").textContent = row.title || t("(Untitled)");
   const details = byId("detail-fields");
   const status = byId("copy-status");
   status.textContent = "";
@@ -424,7 +438,8 @@ function showDetails(row) {
     const line = element("div", undefined, "detail-line");
     line.append(element("dt", fieldLabel));
     const value = document.createElement("dd");
-    value.append(display ?? (raw === null || raw === "" ? "—" : String(raw)));
+    const content = display ?? (raw === null || raw === "" ? "—" : String(raw));
+    value.append(typeof content === "string" ? element("bdi", content) : content);
     if (raw !== null && raw !== "") {
       const copy = element("button", t("Copy"), "text-button");
       copy.type = "button";
@@ -514,11 +529,16 @@ document.addEventListener("keydown", (event) => {
 async function applyLanguage() {
   languagePicker.disabled = true;
   const locale = await localizePage(languagePicker.value);
+  const { language, region } = new Intl.Locale(locale);
+  const localeKey = region ? `${language}-${region}` : language;
+  imdbTitlePrefix = imdbLocalePrefixes.get(localeKey) ?? imdbLocalePrefixes.get(language) ?? "";
   number = new Intl.NumberFormat(locale);
   fractionalNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  month = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" });
+  month = new Intl.DateTimeFormat(locale, {
+    month: "short", year: "numeric", calendar: "gregory", timeZone: "UTC",
+  });
   day = new Intl.DateTimeFormat(locale, {
-    year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC",
+    year: "numeric", month: "2-digit", day: "2-digit", calendar: "gregory", timeZone: "UTC",
   });
   query.placeholder = t(placeholders[field.value] || placeholders.title);
   byId("page-number").textContent = t("Page {page}", { page: number.format(cursors.length) });
