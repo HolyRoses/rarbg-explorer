@@ -27,3 +27,48 @@ The server prints its local URL. It uses port 8765 by default. Pass `--port 0` t
 - Click 🧲 in the listings to copy a magnet link, or 🚀 to open it in your default BitTorrent client. Both buttons use the current tracker list.
 - Expand **Build magnet link** in an entry's details to copy a link built from its hash, title, and available byte size. Edit the prefilled tracker list one URL per line, or clear it for a trackerless link.
 
+## SQLite data
+
+The archive contains **2,843,691 rows** in the `items` table across **25 category codes**. Each row describes a torrent release. The earliest and latest stored timestamps are `2007-06-06 19:52:57` and `2023-05-31 00:50:20`.
+
+| Column | SQLite type | Meaning |
+| --- | --- | --- |
+| `id` | `INTEGER` | Auto-incrementing primary key for the catalog entry. The explorer sorts by this key. |
+| `hash` | `TEXT` | Unique BitTorrent info hash. All hashes in this archive are stored as 40 uppercase hexadecimal characters. |
+| `title` | `TEXT` | Release title as stored in the catalog. It can include details such as resolution, codec, and release group. |
+| `dt` | `TEXT` | Recorded timestamp in `YYYY-MM-DD HH:MM:SS` format, with no time zone stored. |
+| `cat` | `TEXT` | Original category code, such as `movies_x265`, `tv_uhd`, or `music_flac`. |
+| `size` | `INTEGER` | Recorded torrent size in bytes. Nullable. |
+| `ext_id` | `TEXT` | External identifier supplied by the source. Nullable. |
+| `imdb` | `TEXT` | IMDb title ID, such as `tt0133093`. Multiple releases can share the same ID. Nullable. |
+
+In this snapshot, 5,948 rows lack a size, 281,665 lack an external ID, and 2,017,490 lack an IMDb ID. The database has indexes on `cat`, `imdb`, and `ext_id`, plus unique indexes for `id` and `hash`. SQLite uses its internal `sqlite_sequence` table to track the auto-increment counter.
+
+The database contains release metadata. Per-torrent file lists, folder paths, individual file sizes, and piece hashes live in the torrent metadata. The explorer builds magnet links using `hash`, `title`, and `size` when available, along with the editable tracker list in the app.
+
+### Query the archive directly
+
+Open the database read-only with the SQLite CLI.
+
+```sh
+sqlite3 -readonly database/rarbg_db.sqlite
+```
+
+Count entries by category.
+
+```sql
+SELECT cat, COUNT(*) AS entries
+FROM items
+GROUP BY cat
+ORDER BY entries DESC, cat;
+```
+
+Find releases for a specific IMDb title.
+
+```sql
+SELECT id, title, dt, cat, size
+FROM items
+WHERE imdb = 'tt0133093'
+ORDER BY id DESC
+LIMIT 20;
+```
