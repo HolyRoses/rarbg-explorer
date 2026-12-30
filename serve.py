@@ -265,7 +265,7 @@ def render_page(template, origin, query, database, catalog):
     app_title = "RARBG Explorer"
     preview_title = app_title
     page_title = app_title
-    catalog_description = "Browse and search release metadata in the RARBG SQLite archive."
+    catalog_description = "Browse and search releases from the RARBG archive."
     description = catalog_description
     canonical = origin + "/"
     if record:
@@ -280,7 +280,7 @@ def render_page(template, origin, query, database, catalog):
         else:
             canonical += "?" + urlencode({"id": record["id"]})
 
-    image_url = escape(origin + "/social-preview.jpg")
+    image_url = escape(origin + "/social-preview.jpg?v=2")
     image_secure_tag = (
         f'  <meta property="og:image:secure_url" content="{image_url}">\n'
         if origin.startswith("https://") else ""
