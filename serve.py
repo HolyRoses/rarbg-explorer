@@ -86,6 +86,16 @@ def escape_like(word):
     return word.replace("!", "!!").replace("%", "!%").replace("_", "!_")
 
 
+def readable_title(title):
+    # Some archived titles contain UTF-8 bytes that were read as Latin-1.
+    while title and not title.isascii():
+        try:
+            title = title.encode("latin-1").decode("utf-8")
+        except UnicodeError:
+            break
+    return title
+
+
 def browse(database, meta, params):
     def get(key, default=""):
         return params.get(key, [default])[0]
@@ -117,8 +127,15 @@ def browse(database, meta, params):
     if term:
         total = None
         if field == "title":
-            conditions.append("title LIKE ? ESCAPE '!'")
-            values.append("%" + "%".join(escape_like(word) for word in term.split()) + "%")
+            pattern = "%" + "%".join(escape_like(word) for word in term.split()) + "%"
+            patterns = [pattern]
+            if not pattern.isascii():
+                # The snapshot includes titles misread as Latin-1 once or twice.
+                misread = pattern.encode("utf-8").decode("latin-1")
+                patterns.extend((misread, misread.encode("utf-8").decode("latin-1")))
+            matches = " OR ".join("title LIKE ? ESCAPE '!'" for _ in patterns)
+            conditions.append(f"({matches})")
+            values.extend(patterns)
         elif field == "hash":
             conditions.append("hash IN (?, ?)")
             values.extend((term.upper(), term.lower()))
@@ -158,8 +175,13 @@ def browse(database, meta, params):
         f"SELECT {FIELDS} FROM items{where} ORDER BY id {order.upper()} LIMIT ?",
         [*values, limit + 1],
     ).fetchall()
+    listings = []
+    for row in rows[:limit]:
+        listing = dict(row)
+        listing["title"] = readable_title(listing["title"])
+        listings.append(listing)
     return {
-        "rows": [dict(row) for row in rows[:limit]],
+        "rows": listings,
         "total": total,
         "next": rows[limit - 1]["id"] if len(rows) > limit else None,
     }
