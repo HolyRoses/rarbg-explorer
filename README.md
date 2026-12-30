@@ -1,6 +1,6 @@
 # RARBG Explorer
 
-A local, read-only browser for the RARBG SQLite catalog. It requires Python 3 and runs without package installs or external services.
+A local, read-only browser for the RARBG SQLite catalog. It requires Python 3 and runs without package installs. The catalog works offline, with optional on-demand enrichment from TMDB.
 
 The logo and favicon are served locally. The logo comes from the image referenced by the May 30, 2023 homepage, and the favicon comes from an April 2023 capture of `rarbg.to/favicon.ico`. [Archived homepage](https://arquivo.pt/noFrame/replay/20230530011753/http://rarbg.to/index80.php), [logo file](https://arquivo.pt/noFrame/replay/20230202121143id_/https://dyncdn.me/static/20/img/logo_dark_nodomain2_optimized.png), [favicon file](https://arquivo.pt/noFrame/replay/20230430051839id_/https://rarbg.to/favicon.ico).
 
@@ -32,12 +32,31 @@ The **Theme** selector follows your system appearance by default. Choose **Light
 
 The configuration in [deploy](deploy/) uses NGINX, Gunicorn, systemd, and Certbot on Ubuntu. The example hostname is `rarbg.example.com`. NGINX serves the static assets and forwards document and `/api/` requests to the Python application over a Unix socket.
 
-1. Install Gunicorn and create a `rarbg-explorer` system user and group. Under `/var/www/rarbg.example.com/`, copy `static/` into `public/` and place `serve.py` and `wsgi.py` in `app/`.
+1. Install Gunicorn and create a `rarbg-explorer` system user and group. Under `/var/www/rarbg.example.com/`, copy `static/` into `public/` and place `serve.py`, `wsgi.py`, and `tmdb.py` in `app/`.
 2. Copy the extracted SQLite file separately to `data/rarbg_db.sqlite`. Set the data directory to mode `0750` and the database to `0440`, both owned by `root:rarbg-explorer`. Install the service unit and enable it with systemd.
 3. Enable the port 80 server block from the NGINX configuration, then use Certbot's webroot authenticator with `/var/lib/letsencrypt` to issue a certificate for the hostname. Enable the HTTPS block once the certificate is present, then test and reload NGINX.
 4. Install `deploy/renew-nginx.sh` as an executable in Certbot's renewal deploy-hooks directory. It checks and reloads NGINX after this site's certificate renews. After replacing the app or database, restart the API service to refresh its catalog summary.
 
 The rendered HTML includes Open Graph and X card metadata for the catalog and shared detail pages. Canonical and preview image URLs use the HTTPS virtual host. The bundled Apple touch icons support Home Screen bookmarks on iPhone and iPad.
+
+## Optional TMDB metadata
+
+Set `TMDB_READ_ACCESS_TOKEN` in the environment to enable the poster, genres, and synopsis on detail pages. TMDB’s API Read Access Token is the preferred credential. The v3 API key also works through `TMDB_API_KEY`. Set one credential on the server running the Explorer.
+
+To launch the local preview without putting a token in shell history, run this in Bash:
+
+```sh
+read -rs -p "TMDB API Read Access Token: " TMDB_READ_ACCESS_TOKEN
+printf '\n'
+export TMDB_READ_ACCESS_TOKEN
+python3 serve.py --open
+```
+
+On Ubuntu, the example systemd service reads credentials from the optional `/etc/rarbg-explorer/tmdb.env` file. Create it with mode `0600` and add `TMDB_READ_ACCESS_TOKEN=your_token` or `TMDB_API_KEY=your_key`. Restart `rarbg-explorer.service` after setting the credential. Use the accompanying NGINX configuration to allow poster images from `image.tmdb.org`.
+
+Only an opened detail page requests TMDB metadata. The lookup uses its IMDb title ID and the active interface language. The server does not save or cache the metadata or posters, and the SQLite catalog remains read-only. Entries without a match keep their existing release details.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. The TMDB logo is credited to Travis Bell and included without modification under CC BY-SA 4.0. [TMDB attribution](https://developer.themoviedb.org/docs/faq) · [Logo source](https://commons.wikimedia.org/wiki/File:Tmdb.new.logo.svg) · [Licence](https://creativecommons.org/licenses/by-sa/4.0/)
 
 ## Browse the catalog
 

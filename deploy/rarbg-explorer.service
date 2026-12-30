@@ -9,6 +9,7 @@ SupplementaryGroups=rarbg-explorer
 WorkingDirectory=/var/www/rarbg.example.com/app
 Environment=RARBG_DATABASE=/var/www/rarbg.example.com/data/rarbg_db.sqlite
 Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/rarbg-explorer/tmdb.env
 RuntimeDirectory=rarbg-explorer
 RuntimeDirectoryMode=0750
 ExecStart=/usr/bin/gunicorn --bind unix:/run/rarbg-explorer/api.sock --umask 7 --workers 2 --threads 2 --preload wsgi:create_app()

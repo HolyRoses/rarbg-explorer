@@ -10,7 +10,8 @@ from pathlib import Path
 from string import Template
 from urllib.parse import parse_qs
 
-from serve import APP_DIR, PAGE_PATHS, browse, connect, metadata, render_page
+from serve import APP_DIR, PAGE_PATHS, browse, connect, metadata, render_page, tmdb_metadata
+from tmdb import TMDBUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,10 @@ def create_app(database_path=None):
                 result = {"error": "Method not allowed."}
             elif path == "/api/catalog":
                 result = catalog
+            elif path == "/api/tmdb":
+                result = {"metadata": None} if method == "HEAD" else tmdb_metadata(
+                    environ.get("QUERY_STRING", ""), database, catalog,
+                )
             elif path == "/api/items":
                 params = parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=12)
                 with closing(connect(database)) as connection:
@@ -55,6 +60,9 @@ def create_app(database_path=None):
         except ValueError as error:
             status = HTTPStatus.BAD_REQUEST
             result = {"error": str(error)}
+        except TMDBUnavailable:
+            status = HTTPStatus.BAD_GATEWAY
+            result = {"error": "Could not load TMDB metadata."}
         except sqlite3.Error:
             logger.exception("SQLite catalog query failed")
             status = HTTPStatus.INTERNAL_SERVER_ERROR

@@ -280,6 +280,19 @@ tbody tr:last-child td { border-bottom: 0; }
 #back-to-catalog { gap: 6px; }
 [dir="rtl"] #catalog-back-arrow { transform: scaleX(-1); }
 .detail-action { display: inline-flex; align-items: center; justify-content: center; font-weight: 650; text-decoration: none; }
+.tmdb-details { display: flex; align-items: flex-start; gap: 19px; margin-top: 21px; padding: 16px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.tmdb-poster { flex: 0 0 auto; width: clamp(76px, 14vw, 138px); height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; }
+.tmdb-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tmdb-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tmdb-heading h2 { min-width: 0; margin: 0; font-size: 21px; line-height: 1.25; }
+.tmdb-heading a { flex: none; display: inline-flex; }
+.tmdb-heading img { object-fit: contain; }
+#tmdb-subtitle { margin: 5px 0 0; color: var(--muted); }
+.tmdb-genres { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; padding: 0; list-style: none; }
+.tmdb-overview { max-width: 74ch; margin: 9px 0 0; line-height: 1.55; }
+.tmdb-credits { margin-top: 14px; color: var(--muted); font-size: 12px; }
+.tmdb-credits summary { width: fit-content; cursor: pointer; }
+.tmdb-credits p { margin: 6px 0 0; }
 .detail-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; margin-top: 21px; }
 #share-torrent { gap: 4px; }
 .detail-share-status { margin: 0; color: var(--muted); font-size: 12px; }

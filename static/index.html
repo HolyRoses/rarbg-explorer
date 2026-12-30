@@ -167,6 +167,20 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
         <p id="share-status" class="detail-share-status" role="status"></p>
         <input id="share-url" class="detail-share-url" type="url" dir="ltr" readonly hidden aria-label="Torrent link" data-translate-label>
       </div>
+      <section id="tmdb-details" class="tmdb-details" aria-labelledby="tmdb-title" hidden>
+        <img id="tmdb-poster" class="tmdb-poster" width="500" height="750" alt="" referrerpolicy="no-referrer" hidden>
+        <div class="tmdb-body">
+          <header class="tmdb-heading">
+            <h2 id="tmdb-title" dir="auto"></h2>
+            <a id="tmdb-source" target="_blank" rel="noopener noreferrer" aria-label="The Movie Database">
+              <img src="/tmdb-logo.svg" width="41" height="30" alt="TMDB">
+            </a>
+          </header>
+          <p id="tmdb-subtitle" dir="auto" hidden></p>
+          <ul id="tmdb-genres" class="tmdb-genres" hidden></ul>
+          <p id="tmdb-overview" class="tmdb-overview" dir="auto" hidden></p>
+        </div>
+      </section>
       <div id="detail-content" class="detail-content" hidden>
         <section class="detail-card" aria-labelledby="metadata-title">
           <h2 id="metadata-title" data-translate>Entry details</h2>
@@ -188,6 +202,10 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
           </div>
         </details>
       </div>
+      <details id="tmdb-credits" class="tmdb-credits" hidden>
+        <summary data-translate>Credits</summary>
+        <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </details>
     </section>
   </main>
   <div id="magnet-notice" class="magnet-notice" role="status"></div>

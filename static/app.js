@@ -23,6 +23,10 @@ const detailMessage = byId("detail-message");
 const detailActions = byId("detail-actions");
 const detailShortcuts = byId("detail-shortcuts");
 const detailContent = byId("detail-content");
+const tmdbDetails = byId("tmdb-details");
+const tmdbCredits = byId("tmdb-credits");
+const tmdbPoster = byId("tmdb-poster");
+const tmdbGenres = byId("tmdb-genres");
 const shareTorrent = byId("share-torrent");
 const shareStatus = byId("share-status");
 const shareURL = byId("share-url");
@@ -85,6 +89,8 @@ let followingCursor = null;
 let pending;
 let catalog;
 let detailRow;
+let tmdbRequest;
+let tmdbLanguage = "en-US";
 let magnetNoticeTimer;
 
 function element(tag, label, className) {
@@ -249,6 +255,7 @@ function showView(showDetail) {
       : t("Browse entries");
   } else {
     detailRow = null;
+    clearTmdb();
     document.title = appTitle;
     updateSocialMetadata();
   }
@@ -553,8 +560,61 @@ function updateMagnet() {
   magnetStatus.textContent = error || "";
 }
 
+function clearTmdb() {
+  tmdbRequest?.abort();
+  tmdbRequest = null;
+  if (!tmdbDetails) return;
+  tmdbDetails.hidden = true;
+  if (tmdbCredits) {
+    tmdbCredits.hidden = true;
+    tmdbCredits.open = false;
+  }
+  tmdbPoster.hidden = true;
+  tmdbPoster.removeAttribute("src");
+  tmdbGenres.replaceChildren();
+  byId("tmdb-title").textContent = "";
+  byId("tmdb-subtitle").textContent = "";
+  byId("tmdb-overview").textContent = "";
+  byId("tmdb-source").removeAttribute("href");
+}
+
+async function loadTmdb(row) {
+  clearTmdb();
+  if (!tmdbDetails || !/^tt[0-9]+$/i.test(row.imdb || "")) return;
+
+  const controller = new AbortController();
+  tmdbRequest = controller;
+  const params = new URLSearchParams({ id: row.id, language: tmdbLanguage });
+  try {
+    const { metadata } = await getJSON("/api/tmdb?" + params, controller.signal);
+    if (!metadata || controller !== tmdbRequest || row !== detailRow) return;
+
+    byId("tmdb-title").textContent = metadata.year ? `${metadata.title} (${metadata.year})` : metadata.title;
+    const subtitle = byId("tmdb-subtitle");
+    subtitle.textContent = metadata.subtitle;
+    subtitle.hidden = !metadata.subtitle;
+    const overview = byId("tmdb-overview");
+    overview.textContent = metadata.overview;
+    overview.hidden = !metadata.overview;
+    tmdbGenres.replaceChildren(...metadata.genres.map((genre) => element("li", genre, "pill")));
+    tmdbGenres.hidden = !metadata.genres.length;
+    if (metadata.poster_url) {
+      tmdbPoster.src = metadata.poster_url;
+      tmdbPoster.hidden = false;
+    }
+    byId("tmdb-source").href = metadata.url;
+    tmdbDetails.hidden = false;
+    if (tmdbCredits) tmdbCredits.hidden = false;
+  } catch {
+    // The catalog entry remains usable when optional TMDB metadata is unavailable.
+  }
+}
+
+tmdbPoster?.addEventListener("error", () => { tmdbPoster.hidden = true; });
+
 function showDetailMessage(message) {
   detailRow = null;
+  clearTmdb();
   detailName.textContent = t("Entry details");
   document.title = `${t("Entry details")} · ${appTitle}`;
   detailMessage.textContent = message;
@@ -647,7 +707,8 @@ function showDetails(row) {
     line.append(value);
     details.append(line);
   }
-  if (detailRow !== row) {
+  const changedEntry = detailRow !== row;
+  if (changedEntry) {
     magnetBuilder.open = true;
     shareStatus.textContent = "";
     shareURL.hidden = true;
@@ -655,6 +716,7 @@ function showDetails(row) {
   detailRow = row;
   magnetBuilder.hidden = !hasHash;
   updateMagnet();
+  if (changedEntry) loadTmdb(row);
 }
 
 shareTorrent.addEventListener("click", async () => {
@@ -748,7 +810,12 @@ document.addEventListener("keydown", (event) => {
 async function applyLanguage() {
   languagePicker.disabled = true;
   const locale = await localizePage(languagePicker.value);
-  const { language, region } = new Intl.Locale(locale);
+  const selectedLocale = new Intl.Locale(locale);
+  const { language, region } = selectedLocale;
+  const metadataRegion = selectedLocale.maximize().region;
+  const nextTmdbLanguage = /^[A-Z]{2}$/.test(metadataRegion) ? `${language}-${metadataRegion}` : language;
+  const changedTmdbLanguage = tmdbLanguage !== nextTmdbLanguage;
+  tmdbLanguage = nextTmdbLanguage;
   const localeKey = region ? `${language}-${region}` : language;
   imdbTitlePrefix = imdbLocalePrefixes.get(localeKey) ?? imdbLocalePrefixes.get(language) ?? "";
   number = new Intl.NumberFormat(locale);
@@ -768,8 +835,10 @@ async function applyLanguage() {
     renderCatalog();
     syncCategoryNavigation();
     if (detailPage.hidden) loadEntries();
-    else if (detailRow) showDetails(detailRow);
-    else restoreRoute();
+    else if (detailRow) {
+      showDetails(detailRow);
+      if (changedTmdbLanguage) loadTmdb(detailRow);
+    } else restoreRoute();
   }
   languagePicker.disabled = false;
 }

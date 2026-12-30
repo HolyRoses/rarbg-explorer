@@ -14,6 +14,8 @@ from pathlib import Path
 from string import Template
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+import tmdb
+
 APP_DIR = Path(__file__).resolve().parent
 FIELDS = "id, hash, title, dt, cat, size, ext_id, imdb"
 SEARCH_FIELDS = {"id": "id", "hash": "hash", "external": "ext_id", "imdb": "imdb"}
@@ -42,6 +44,7 @@ ASSETS = {
     "/apple-touch-icon-167.png": ("apple-touch-icon-167.png", "image/png"),
     "/apple-touch-icon-152.png": ("apple-touch-icon-152.png", "image/png"),
     "/social-preview.jpg": ("social-preview.jpg", "image/jpeg"),
+    "/tmdb-logo.svg": ("tmdb-logo.svg", "image/svg+xml"),
 }
 
 
@@ -231,9 +234,7 @@ def browse(database, meta, params):
     }
 
 
-def render_page(template, origin, query, database, catalog):
-    params = parse_qs(query, keep_blank_values=True)
-    record = None
+def detail_record(params, database, catalog):
     for field, pattern in (("hash", r"[0-9a-fA-F]{40}"), ("id", r"[1-9][0-9]{0,18}")):
         if field not in params:
             continue
@@ -242,9 +243,25 @@ def render_page(template, origin, query, database, catalog):
             with closing(connect(database)) as connection:
                 rows = browse(connection, catalog, {"field": [field], "q": [value]})["rows"]
             if rows:
-                record = rows[0]
+                return rows[0]
         break
+    return None
 
+
+def tmdb_metadata(query, database, catalog):
+    if not tmdb.enabled():
+        return {"metadata": None}
+    params = parse_qs(query, keep_blank_values=True, max_num_fields=3)
+    record = detail_record(params, database, catalog)
+    if not record or (record["cat"] or "").split("_", 1)[0] == "xxx":
+        return {"metadata": None}
+    language = params.get("language", ["en-US"])[0]
+    return {"metadata": tmdb.title_metadata(record["imdb"], language)}
+
+
+def render_page(template, origin, query, database, catalog):
+    params = parse_qs(query, keep_blank_values=True)
+    record = detail_record(params, database, catalog)
     app_title = "RARBG Explorer"
     preview_title = app_title
     page_title = app_title
@@ -303,7 +320,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy",
-                         "default-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+                         "default-src 'self'; img-src 'self' https://image.tmdb.org; base-uri 'none'; frame-ancestors 'none'")
         self.end_headers()
         if self.command == "HEAD":
             return
@@ -333,6 +350,11 @@ class ExplorerHandler(BaseHTTPRequestHandler):
                 self.reply(200, *self.server.assets[url.path])
             elif url.path == "/api/catalog":
                 self.json(200, self.server.meta)
+            elif url.path == "/api/tmdb":
+                payload = {"metadata": None} if self.command == "HEAD" else tmdb_metadata(
+                    url.query, self.server.database, self.server.meta,
+                )
+                self.json(200, payload)
             elif url.path == "/api/items":
                 params = parse_qs(url.query, max_num_fields=12)
                 with closing(connect(self.server.database)) as database:
@@ -342,6 +364,8 @@ class ExplorerHandler(BaseHTTPRequestHandler):
                 self.json(404, {"error": "This page was not found."})
         except ValueError as error:
             self.json(400, {"error": str(error)})
+        except tmdb.TMDBUnavailable:
+            self.json(502, {"error": "Could not load TMDB metadata."})
         except sqlite3.Error as error:
             self.log_error("%s", error)
             self.json(500, {"error": "The SQLite query failed. See the server terminal for details."})
