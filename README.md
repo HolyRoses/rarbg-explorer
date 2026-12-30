@@ -39,7 +39,7 @@ The configuration in [deploy](deploy/) uses NGINX, Gunicorn, systemd, and Certbo
 
 ## Browse the catalog
 
-- Search titles by typing words in their original order. Spaces can match separators like dots. Select IMDb ID, info hash, external ID, or entry ID for an exact lookup.
+- Search titles as they appear in the listings by typing words in their original order. Spaces can match separators like dots. Select IMDb ID, info hash, external ID, or entry ID for an exact lookup.
 - Select a category family in the sidebar or an individual SQLite category in the filter bar. The date range uses the timestamps stored in the archive.
 - Open any title to see all eight fields, including the original category code, exact byte size, and identifiers. Press `/` to focus search and Escape to close record details.
 - Click an IMDb ID in the table or record details to open its title page in a new tab. Links use IMDb’s published locale paths when available, including separate versions for Spanish in Spain and French in Canada. Other locales use the standard IMDb title URL.

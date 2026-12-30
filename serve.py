@@ -7,6 +7,7 @@ import sqlite3
 import webbrowser
 from contextlib import closing
 from datetime import date
+from html import unescape
 from html.entities import html5
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 APP_DIR = Path(__file__).resolve().parent
 FIELDS = "id, hash, title, dt, cat, size, ext_id, imdb"
 SEARCH_FIELDS = {"id": "id", "hash": "hash", "external": "ext_id", "imdb": "imdb"}
-TITLE_ENTITY = re.compile(r"&([A-Za-z][A-Za-z0-9]*;)")
+TITLE_ENTITY = re.compile(r"&([A-Za-z][A-Za-z0-9]*;|#(?:[0-9]{1,7}|[xX][0-9a-fA-F]{1,6});)")
 C1_CONTROL = re.compile(r"[\x80-\x9f]")
 CYRILLIC_BYTE_PAIR = re.compile(r"[\xd0\xd1][\x80-\xbf]")
 INCOMPLETE_CYRILLIC = re.compile(r"[\xd0\xd1]\ufffd|(?:[\xd0\xd1]|&ETH|&Ntilde)\Z")
@@ -43,6 +44,9 @@ def connect(path):
     database = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
     database.row_factory = sqlite3.Row
     database.execute("PRAGMA query_only = ON")
+    database.create_function(
+        "searchable_title", 1, lambda title: readable_title(title).casefold(), deterministic=True
+    )
     return database
 
 
@@ -91,8 +95,15 @@ def escape_like(word):
     return word.replace("!", "!!").replace("%", "!%").replace("_", "!_")
 
 
+def decode_title_entity(match):
+    reference = match[1]
+    if reference.startswith("#"):
+        return unescape(match[0])
+    return html5.get(reference, match[0])
+
+
 def readable_title(title):
-    if not title or title.isascii():
+    if not title:
         return title
 
     # Some archived titles contain UTF-8 bytes that were read as Latin-1.
@@ -102,7 +113,12 @@ def readable_title(title):
         except UnicodeError:
             break
 
-    title = TITLE_ENTITY.sub(lambda entity: html5.get(entity[1], entity[0]), title)
+    # Some titles were escaped more than once, such as &amp;amp;.
+    while "&" in title:
+        decoded = TITLE_ENTITY.sub(decode_title_entity, title)
+        if decoded == title:
+            break
+        title = decoded
     if "\ufffd" not in title and not C1_CONTROL.search(title):
         return title
 
@@ -150,9 +166,15 @@ def browse(database, meta, params):
                 # The snapshot includes titles misread as Latin-1 once or twice.
                 misread = pattern.encode("utf-8").decode("latin-1")
                 patterns.extend((misread, misread.encode("utf-8").decode("latin-1")))
-            matches = " OR ".join("title LIKE ? ESCAPE '!'" for _ in patterns)
-            conditions.append(f"({matches})")
-            values.extend(patterns)
+            matches = ["title LIKE ? ESCAPE '!'"] * len(patterns)
+            # Multibyte titles can have encoding damage. Escapes can be ASCII-only.
+            matches.append(
+                "CASE WHEN length(CAST(title AS BLOB)) > length(title) "
+                "OR (instr(title, '&') > 0 AND instr(title, ';') > 0) "
+                "THEN searchable_title(title) LIKE ? ESCAPE '!' END"
+            )
+            conditions.append("(" + " OR ".join(matches) + ")")
+            values.extend((*patterns, pattern.casefold()))
         elif field == "hash":
             conditions.append("hash IN (?, ?)")
             values.extend((term.upper(), term.lower()))
