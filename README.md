@@ -41,9 +41,9 @@ The configuration in [deploy](deploy/) uses NGINX, Gunicorn, systemd, and Certbo
 
 - Search titles as they appear in the listings by typing words in their original order. Spaces can match separators like dots. Select IMDb ID, info hash, external ID, or entry ID for an exact lookup.
 - Select a category family in the sidebar or an individual SQLite category in the filter bar. The date range uses the timestamps stored in the archive.
-- Open any title to see all eight fields, including the original category code, exact byte size, and identifiers. Press `/` to focus search and Escape to close record details.
-- Click an IMDb ID in the table or record details to open its title page in a new tab. Links use IMDb’s published locale paths when available, including separate versions for Spanish in Spain and French in Canada. Other locales use the standard IMDb title URL.
-- Click 🧲 in the listings to copy a magnet link, or 🚀 to open it in your default BitTorrent client. Both buttons use the current tracker list.
+- Open a title to see its category, date recorded, exact byte size, and identifiers on a shareable detail page. Use the address bar link (for example, `/?hash=67D540297F28C6ACB3B2E62AFA77EF90D14BD0C9`) to reopen that entry directly. The back button returns to the previous filters and results page. Direct links show **Browse entries**. Press `/` to focus catalog search.
+- Click an IMDb ID or the IMDb button on a detail page to open the title page in a new tab. Links use IMDb’s published locale paths when available, including separate versions for Spanish in Spain and French in Canada. Other locales use the standard IMDb title URL.
+- Click 🧲 to copy a magnet link, 🚀 to open it in your default BitTorrent client, or 🔍 to search for the info hash on EXT.TO in a new tab. These actions are available in the listings and on the detail page. Both magnet buttons use the current tracker list.
 - Expand **Build magnet link** in an entry's details to copy a link built from its hash, title, and available byte size. Edit the prefilled tracker list one URL per line, or clear it for a trackerless link.
 
 ## SQLite data

@@ -31,10 +31,14 @@
   </aside>
   <main>
     <header class="page-head">
-      <div>
-        <h1 data-translate>Archive explorer</h1>
+      <div id="catalog-heading">
+        <h1 tabindex="-1" data-translate>Archive explorer</h1>
         <p data-translate>Browse release metadata from the RARBG SQLite archive.</p>
       </div>
+      <a id="back-to-catalog" class="secondary detail-action" href="/" hidden>
+        <span id="catalog-back-arrow" aria-hidden="true" hidden>←</span>
+        <span id="catalog-back-label" data-translate>Browse entries</span>
+      </a>
       <div class="page-settings">
         <label for="language" data-translate>Language</label>
         <select id="language" disabled>
@@ -71,12 +75,12 @@
         </select>
       </div>
     </header>
-    <section class="stats" aria-label="Archive summary" data-translate-label>
+    <section id="catalog-stats" class="stats" aria-label="Archive summary" data-translate-label>
       <div class="stat"><span data-translate>Total entries</span><strong id="entry-count">—</strong></div>
       <div class="stat"><span data-translate>Categories</span><strong id="category-count">—</strong></div>
       <div class="stat"><span data-translate>Recorded date range</span><strong id="date-range">—</strong></div>
     </section>
-    <section class="catalog" aria-label="Browse entries" data-translate-label>
+    <section id="catalog-view" class="catalog" aria-label="Browse entries" data-translate-label>
       <form id="search-form" class="search-panel">
         <div class="search-row">
           <label class="search-box">
@@ -127,27 +131,33 @@
         <div><button type="button" id="previous" class="secondary" disabled data-translate>← Previous</button><button type="button" id="next" class="secondary" disabled data-translate>Next →</button></div>
       </footer>
     </section>
+    <section id="detail-page" class="detail-page" aria-labelledby="detail-title" hidden>
+      <h1 id="detail-title" tabindex="-1"><bdi id="detail-name" data-translate>Entry details</bdi></h1>
+      <p id="detail-message" class="detail-message" role="status" data-translate>Loading entries…</p>
+      <div id="detail-shortcuts" class="detail-shortcuts" hidden></div>
+      <div id="detail-content" class="detail-content" hidden>
+        <section class="detail-card" aria-labelledby="metadata-title">
+          <h2 id="metadata-title" data-translate>Entry details</h2>
+          <dl id="detail-fields"></dl>
+          <p id="copy-status" role="status" aria-live="polite"></p>
+        </section>
+        <details class="magnet-builder" id="magnet-builder" hidden open>
+          <summary data-translate>Build magnet link</summary>
+          <div class="magnet-controls">
+            <label for="trackers" data-translate>Trackers (optional)</label>
+            <p id="tracker-hint" data-translate>Use one announce URL per line. Clear the list to build a trackerless link.</p>
+            <textarea id="trackers" dir="ltr" rows="5" aria-describedby="tracker-hint" spellcheck="false"></textarea>
+            <label for="magnet-link" data-translate>Magnet link</label>
+            <textarea id="magnet-link" dir="ltr" rows="5" readonly spellcheck="false"></textarea>
+            <div class="magnet-actions">
+              <button id="copy-magnet" type="button" class="primary" data-translate>Copy magnet link</button>
+              <p id="magnet-status" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
   </main>
   <div id="magnet-notice" class="magnet-notice" role="status"></div>
-  <dialog id="details" aria-labelledby="detail-title">
-    <div class="detail-head"><span data-translate>Entry details</span><form method="dialog"><button type="submit" class="secondary close" aria-label="Close details" data-translate-label>×</button></form></div>
-    <h2 id="detail-title"><bdi id="detail-name"></bdi></h2>
-    <dl id="detail-fields"></dl>
-    <p id="copy-status" role="status" aria-live="polite"></p>
-    <details class="magnet-builder" id="magnet-builder" hidden>
-      <summary data-translate>Build magnet link</summary>
-      <div class="magnet-controls">
-        <label for="trackers" data-translate>Trackers (optional)</label>
-        <p id="tracker-hint" data-translate>Use one announce URL per line. Clear the list to build a trackerless link.</p>
-        <textarea id="trackers" dir="ltr" rows="4" aria-describedby="tracker-hint" spellcheck="false"></textarea>
-        <label for="magnet-link" data-translate>Magnet link</label>
-        <textarea id="magnet-link" dir="ltr" rows="3" readonly spellcheck="false"></textarea>
-        <div class="magnet-actions">
-          <button id="copy-magnet" type="button" class="primary" data-translate>Copy magnet link</button>
-          <p id="magnet-status" role="status" aria-live="polite"></p>
-        </div>
-      </div>
-    </details>
-  </dialog>
 </body>
 </html>

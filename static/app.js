@@ -15,7 +15,15 @@ const next = byId("next");
 const dates = byId("date-filters");
 const dateToggle = byId("date-toggle");
 const entries = byId("entries");
-const dialog = byId("details");
+const catalogView = byId("catalog-view");
+const detailPage = byId("detail-page");
+const detailTitle = byId("detail-title");
+const detailName = byId("detail-name");
+const detailMessage = byId("detail-message");
+const detailShortcuts = byId("detail-shortcuts");
+const detailContent = byId("detail-content");
+const backToCatalog = byId("back-to-catalog");
+const appTitle = document.title;
 const magnetBuilder = byId("magnet-builder");
 const trackers = byId("trackers");
 const magnetLink = byId("magnet-link");
@@ -161,8 +169,8 @@ function renderCatalog() {
   category.value = state.category;
 }
 
-function urlState() {
-  const params = new URLSearchParams(window.location.search);
+function urlState(search = location.search) {
+  const params = new URLSearchParams(search);
   const restored = { ...defaults };
   for (const key of Object.keys(defaults)) {
     if (params.has(key)) restored[key] = params.get(key);
@@ -177,6 +185,72 @@ function writeURL() {
   }
   const search = params.size ? "?" + params.toString() : "";
   if (location.search !== search) history.pushState(null, "", "/" + search);
+}
+
+function detailRoute() {
+  const params = new URLSearchParams(location.search);
+  if (params.has("hash")) return { field: "hash", value: params.get("hash") };
+  if (params.has("id")) return { field: "id", value: params.get("id") };
+  return null;
+}
+
+function detailURL(row) {
+  const params = infoHashPattern.test(row.hash)
+    ? new URLSearchParams({ hash: row.hash.toUpperCase() })
+    : new URLSearchParams({ id: row.id });
+  return "/?" + params;
+}
+
+function plainLinkClick(event) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+function showView(showDetail) {
+  byId("catalog-heading").hidden = showDetail;
+  byId("catalog-stats").hidden = showDetail;
+  catalogView.hidden = showDetail;
+  backToCatalog.hidden = !showDetail;
+  detailPage.hidden = !showDetail;
+  if (showDetail) {
+    const returnTo = history.state?.returnTo;
+    backToCatalog.href = returnTo || "/";
+    byId("catalog-back-arrow").hidden = !returnTo;
+    byId("catalog-back-label").textContent = returnTo
+      ? t("Back to {view}", { view: resultsTitle(urlState(new URL(returnTo, location.href).search)) })
+      : t("Browse entries");
+  } else {
+    detailRow = null;
+    document.title = appTitle;
+  }
+  syncCategoryNavigation();
+}
+
+function openEntry(row) {
+  const returnTo = location.pathname + location.search;
+  history.pushState({ returnTo }, "", detailURL(row));
+  pending?.abort();
+  pending = null;
+  showDetails(row);
+  window.scrollTo(0, 0);
+  detailTitle.focus({ preventScroll: true });
+}
+
+function restoreRoute() {
+  if (!catalog) return;
+  const detail = detailRoute();
+  if (detail) {
+    loadDetails(detail);
+    return;
+  }
+
+  const returningFromDetail = !detailPage.hidden;
+  showView(false);
+  state = urlState();
+  cursors = history.state?.cursors || [null];
+  toggleDates(Boolean(state.from || state.to));
+  syncControls();
+  loadEntries();
+  if (returningFromDetail) byId("catalog-heading").querySelector("h1").focus({ preventScroll: true });
 }
 
 function toggleDates(open) {
@@ -205,7 +279,7 @@ function syncCategoryNavigation() {
   const group = categoriesToGroup.get(state.category);
   const highlighted = group && group.categories.length > 1 ? "group:" + group.key : state.category;
   for (const button of document.querySelectorAll(".side-link")) {
-    const selected = button.dataset.category === highlighted;
+    const selected = detailPage.hidden && button.dataset.category === highlighted;
     button.classList.toggle("active", selected);
     if (selected) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
@@ -224,11 +298,9 @@ function applyFilters(overrides = {}) {
     ...overrides,
   };
   writeURL();
-  resetPages();
-}
-
-function resetPages() {
+  showView(false);
   cursors = [null];
+  history.replaceState({ cursors }, "");
   syncControls();
   loadEntries();
 }
@@ -239,13 +311,13 @@ function showEmpty(title, message) {
   byId("empty").hidden = false;
 }
 
-function resultsTitle() {
-  if (state.q) return t("Search results");
-  if (!state.category) return t("All entries");
-  if (state.category.startsWith("group:")) {
-    return t(catalog.groups.find((group) => "group:" + group.key === state.category)?.label || "Entries");
+function resultsTitle({ q, category } = state) {
+  if (q) return t("Search results");
+  if (!category) return t("All entries");
+  if (category.startsWith("group:")) {
+    return t(catalog?.groups.find((group) => "group:" + group.key === category)?.label || "Entries");
   }
-  return state.category;
+  return category;
 }
 
 async function loadEntries() {
@@ -300,10 +372,10 @@ async function loadEntries() {
   }
 }
 
-function imdbTitle(id) {
-  if (!/^tt[0-9]+$/i.test(id)) return element("bdi", id || "—");
+function imdbLink(id, label = id, className = "imdb-link") {
+  if (!/^tt[0-9]+$/i.test(id)) return null;
 
-  const link = element("a", id, "imdb-link");
+  const link = element("a", label, className);
   link.href = `https://www.imdb.com${imdbTitlePrefix}/title/${id.toLowerCase()}/`;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
@@ -311,14 +383,54 @@ function imdbTitle(id) {
   return link;
 }
 
+function imdbTitle(id) {
+  return imdbLink(id) || element("bdi", id || "—");
+}
+
+function magnetButtons(row, labeled = false) {
+  const listingName = row.title || t("(Untitled)");
+  const buttonClass = labeled ? "secondary detail-action" : "listing-shortcut";
+  const copyLabel = t("Copy magnet link");
+  const copy = element("button", labeled ? `🧲 ${copyLabel}` : "🧲", buttonClass);
+  copy.type = "button";
+  copy.title = copyLabel;
+  copy.setAttribute("aria-label", t("Copy magnet link for {title}", { title: listingName }));
+  copy.addEventListener("click", () => copyListingMagnet(row));
+
+  const launchLabel = t("Open in BitTorrent client");
+  const launch = element("button", labeled ? `🚀 ${launchLabel}` : "🚀", buttonClass);
+  launch.type = "button";
+  launch.title = launchLabel;
+  launch.setAttribute("aria-label", t("Open {title} in BitTorrent client", { title: listingName }));
+  launch.addEventListener("click", () => {
+    const link = buildListingMagnet(row);
+    if (link) window.location.assign(link);
+  });
+  return [copy, launch];
+}
+
+function extLink(row, labeled = false) {
+  const link = element("a", labeled ? "🔍 EXT.TO" : "🔍", labeled ? "secondary detail-action" : "listing-shortcut");
+  link.href = `https://ext.to/browse/?hash=${row.hash.toUpperCase()}`;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.title = "EXT.TO";
+  link.setAttribute("aria-label", `EXT.TO: ${row.title || t("(Untitled)")}`);
+  return link;
+}
+
 function renderRow(row) {
   const tr = document.createElement("tr");
   const title = document.createElement("td");
-  const button = element("button", undefined, "title-button");
-  button.type = "button";
-  button.append(element("bdi", row.title || t("(Untitled)")));
-  button.addEventListener("click", () => showDetails(row));
-  title.append(button);
+  const link = element("a", undefined, "title-link");
+  link.href = detailURL(row);
+  link.append(element("bdi", row.title || t("(Untitled)")));
+  link.addEventListener("click", (event) => {
+    if (!plainLinkClick(event)) return;
+    event.preventDefault();
+    openEntry(row);
+  });
+  title.append(link);
 
   const kind = document.createElement("td");
   const group = categoriesToGroup.get(row.cat);
@@ -334,30 +446,8 @@ function renderRow(row) {
   const magnet = element("td", undefined, "magnet-column");
   const ext = element("td", undefined, "ext-column");
   if (infoHashPattern.test(row.hash)) {
-    const listingName = row.title || t("(Untitled)");
-    const shortcut = element("button", "🧲", "listing-shortcut");
-    shortcut.type = "button";
-    shortcut.title = t("Copy magnet link");
-    shortcut.setAttribute("aria-label", t("Copy magnet link for {title}", { title: listingName }));
-    shortcut.addEventListener("click", () => copyListingMagnet(row));
-
-    const launch = element("button", "🚀", "listing-shortcut");
-    launch.type = "button";
-    launch.title = t("Open in BitTorrent client");
-    launch.setAttribute("aria-label", t("Open {title} in BitTorrent client", { title: listingName }));
-    launch.addEventListener("click", () => {
-      const link = buildListingMagnet(row);
-      if (link) window.location.assign(link);
-    });
-    magnet.append(shortcut, launch);
-
-    const search = element("a", "🔍", "listing-shortcut");
-    search.href = `https://ext.to/browse/?hash=${row.hash.toUpperCase()}`;
-    search.target = "_blank";
-    search.rel = "noopener noreferrer";
-    search.title = "EXT.TO";
-    search.setAttribute("aria-label", `EXT.TO: ${listingName}`);
-    ext.append(search);
+    magnet.append(...magnetButtons(row));
+    ext.append(extLink(row));
   } else {
     magnet.textContent = "—";
     ext.textContent = "—";
@@ -392,11 +482,15 @@ function selectMagnetLink() {
   magnetStatus.textContent = t("Press Control-C or Command-C to copy the selected link.");
 }
 
+function openMagnetBuilder(row) {
+  if (detailRow !== row) openEntry(row);
+  magnetBuilder.open = true;
+}
+
 function buildListingMagnet(row) {
   const { link } = buildMagnet(row, trackers.value);
   if (!link) {
-    showDetails(row);
-    magnetBuilder.open = true;
+    openMagnetBuilder(row);
     trackers.focus();
   }
   return link;
@@ -405,11 +499,12 @@ function buildListingMagnet(row) {
 async function copyListingMagnet(row) {
   const link = buildListingMagnet(row);
   if (!link) return;
+  const sourceURL = location.href;
   try {
     await navigator.clipboard.writeText(link);
   } catch {
-    showDetails(row);
-    magnetBuilder.open = true;
+    if (location.href !== sourceURL) return;
+    openMagnetBuilder(row);
     selectMagnetLink();
     return;
   }
@@ -428,15 +523,69 @@ function updateMagnet() {
   magnetStatus.textContent = error || "";
 }
 
+function showDetailMessage(message) {
+  detailRow = null;
+  detailName.textContent = t("Entry details");
+  document.title = `${t("Entry details")} · ${appTitle}`;
+  detailMessage.textContent = message;
+  detailMessage.hidden = false;
+  detailShortcuts.hidden = true;
+  detailContent.hidden = true;
+}
+
+async function loadDetails({ field, value }) {
+  pending?.abort();
+  const controller = new AbortController();
+  pending = controller;
+  showView(true);
+
+  if (!(field === "hash" ? infoHashPattern.test(value) : /^[1-9][0-9]{0,18}$/.test(value))) {
+    showDetailMessage(t("This page was not found."));
+    return;
+  }
+
+  showDetailMessage(t("Loading entries…"));
+  try {
+    const params = new URLSearchParams({ field, q: value, limit: "15" });
+    const { rows } = await getJSON("/api/items?" + params, controller.signal);
+    if (controller !== pending) return;
+    if (rows.length) showDetails(rows[0]);
+    else showDetailMessage(t("No matching entries"));
+  } catch (error) {
+    if (controller === pending && error.name !== "AbortError") showDetailMessage(error.message);
+  }
+}
+
 function showDetails(row) {
-  byId("detail-name").textContent = row.title || t("(Untitled)");
+  const title = row.title || t("(Untitled)");
+  showView(true);
+  detailName.replaceChildren();
+  for (const part of title.split(/(?<=[._-])/)) {
+    if (detailName.childNodes.length) detailName.append(element("wbr"));
+    detailName.append(part);
+  }
+  document.title = `${title} · ${appTitle}`;
+  detailMessage.hidden = true;
+  detailContent.hidden = false;
+
+  const hasHash = infoHashPattern.test(row.hash);
+  const shortcuts = hasHash ? [...magnetButtons(row, true), extLink(row, true)] : [];
+  const imdb = imdbLink(row.imdb, "IMDb", "secondary detail-action");
+  if (imdb) {
+    imdb.title = "IMDb";
+    shortcuts.push(imdb);
+  }
+  detailShortcuts.replaceChildren(...shortcuts);
+  detailShortcuts.hidden = !shortcuts.length;
   const details = byId("detail-fields");
   const status = byId("copy-status");
   status.textContent = "";
   details.replaceChildren();
+  const group = categoriesToGroup.get(row.cat);
+  const categoryBadge = element("bdi", row.cat, "pill tone-" + (group?.key || "other"));
   const fields = [
     ["Entry ID", row.id],
-    ["Category", row.cat],
+    ["Category", row.cat, categoryBadge],
     ["Date recorded", row.dt],
     ["Size", row.size, row.size === null ? "—" : `${size(row.size)} · ${byteCount(row.size)}`],
     ["IMDb ID", row.imdb, imdbTitle(row.imdb)],
@@ -467,11 +616,10 @@ function showDetails(row) {
     line.append(value);
     details.append(line);
   }
+  if (detailRow !== row) magnetBuilder.open = true;
   detailRow = row;
-  magnetBuilder.open = false;
-  magnetBuilder.hidden = !infoHashPattern.test(row.hash);
+  magnetBuilder.hidden = !hasHash;
   updateMagnet();
-  dialog.showModal();
 }
 
 trackers.value = defaultTrackers.join("\n");
@@ -507,6 +655,7 @@ document.querySelector(".side-nav").addEventListener("click", (event) => {
 previous.addEventListener("click", () => {
   if (cursors.length > 1) {
     cursors.pop();
+    history.replaceState({ cursors }, "");
     loadEntries();
     byId("results-title").scrollIntoView({ block: "nearest" });
   }
@@ -514,23 +663,19 @@ previous.addEventListener("click", () => {
 next.addEventListener("click", () => {
   if (followingCursor !== null) {
     cursors.push(followingCursor);
+    history.replaceState({ cursors }, "");
     loadEntries();
     byId("results-title").scrollIntoView({ block: "nearest" });
   }
 });
-dialog.addEventListener("click", (event) => {
-  if (event.target !== dialog) return;
-  const bounds = dialog.getBoundingClientRect();
-  if (event.clientX < bounds.left || event.clientX > bounds.right ||
-      event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+backToCatalog.addEventListener("click", (event) => {
+  if (!plainLinkClick(event) || !history.state?.returnTo) return;
+  event.preventDefault();
+  history.back();
 });
-window.addEventListener("popstate", () => {
-  state = urlState();
-  toggleDates(Boolean(state.from || state.to));
-  resetPages();
-});
+window.addEventListener("popstate", restoreRoute);
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || dialog.open ||
+  if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || !detailPage.hidden ||
       event.target.closest("input, select, textarea, [contenteditable]")) return;
   event.preventDefault();
   query.focus();
@@ -558,7 +703,9 @@ async function applyLanguage() {
   if (catalog) {
     renderCatalog();
     syncCategoryNavigation();
-    loadEntries();
+    if (detailPage.hidden) loadEntries();
+    else if (detailRow) showDetails(detailRow);
+    else restoreRoute();
   }
   languagePicker.disabled = false;
 }
@@ -568,12 +715,17 @@ languagePicker.addEventListener("change", () => {
   saveLanguage(languagePicker.value);
   applyLanguage();
 });
+showView(Boolean(detailRoute()));
 applyLanguage().then(() => getJSON("/api/catalog")).then((meta) => {
   catalog = meta;
   renderCatalog();
-  state = urlState();
-  resetPages();
+  syncControls();
+  restoreRoute();
 }).catch((error) => {
+  if (!detailPage.hidden) {
+    showDetailMessage(error.message);
+    return;
+  }
   byId("results-status").textContent = t("Unable to open catalog");
   showEmpty(t("Catalog unavailable"), error.message);
 });
