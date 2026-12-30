@@ -15,6 +15,8 @@ const next = byId("next");
 const dates = byId("date-filters");
 const dateToggle = byId("date-toggle");
 const entries = byId("entries");
+const releaseColumns = entries.closest("table").tHead.rows[0].cells.length;
+const seasonNav = byId("season-nav");
 const catalogView = byId("catalog-view");
 const titleView = byId("title-view");
 const titleHeading = byId("title-view-heading");
@@ -219,8 +221,16 @@ function titleRoute(search = location.search) {
   return new URLSearchParams(search).get("imdb")?.toLowerCase() ?? null;
 }
 
-function titleURL(imdb) {
-  return "/?" + new URLSearchParams({ imdb: imdb.toLowerCase() });
+function titleSeason() {
+  const value = new URLSearchParams(location.search).get("season");
+  if (value === "other") return value;
+  return /^[0-9]{1,2}$/.test(value) ? Number(value) : null;
+}
+
+function titleURL(imdb, season = null) {
+  const params = new URLSearchParams({ imdb: imdb.toLowerCase() });
+  if (season !== null) params.set("season", season);
+  return "/?" + params;
 }
 
 function detailURL(row) {
@@ -234,15 +244,20 @@ function plainLinkClick(event) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-function updateSocialMetadata(title = appTitle, description = catalogDescription, path = "/") {
-  if (!canonicalLink || !catalogDescription) return;
-
+function setCanonical(path) {
+  if (!canonicalLink) return;
   canonicalLink.href = new URL(path, canonicalHome).href;
+  document.querySelector('meta[property="og:url"]')?.setAttribute("content", canonicalLink.href);
+}
+
+function updateSocialMetadata(title = appTitle, description = catalogDescription, path = "/") {
+  if (!catalogDescription) return;
+
+  setCanonical(path);
   const tags = [
     ['meta[name="description"]', description],
     ['meta[property="og:title"]', title],
     ['meta[property="og:description"]', description],
-    ['meta[property="og:url"]', canonicalLink.href],
     ['meta[name="twitter:title"]', title],
     ['meta[name="twitter:description"]', description],
   ];
@@ -265,6 +280,7 @@ function showView(view) {
   catalogView.hidden = showDetail;
   form.hidden = showTitle;
   titleView.hidden = !showTitle;
+  if (!showTitle) seasonNav.hidden = true;
   backToCatalog.hidden = !(showDetail || showTitle);
   detailPage.hidden = !showDetail;
 
@@ -401,16 +417,48 @@ function resultsTitle({ q, category } = state) {
   return category;
 }
 
+function renderSeasonNav({ seasons, all, other }) {
+  seasonNav.hidden = !seasons?.length;
+  if (seasonNav.hidden) return;
+
+  const selected = titleSeason();
+  const focused = seasonNav.contains(document.activeElement) ? document.activeElement.getAttribute("href") : null;
+  const links = [[null, t("All releases"), all]];
+  for (const { season, count } of seasons) {
+    links.push([season, t("Season {number}", { number: number.format(season) }), count]);
+  }
+  if (other) links.push(["other", t("Other releases"), other]);
+  seasonNav.replaceChildren(...links.map(([season, label, count]) => {
+    const link = element("a", label, "secondary detail-action season-link");
+    link.href = titleURL(titleImdb, season);
+    link.append(" ", element("span", number.format(count), "season-count"));
+    if (season === selected) link.setAttribute("aria-current", "page");
+    return link;
+  }));
+  if (focused) {
+    [...seasonNav.querySelectorAll("a")].find(link => link.getAttribute("href") === focused)?.focus({ preventScroll: true });
+  }
+}
+
+function episodeHeading(episodes) {
+  if (!episodes.length) return t("Season packs");
+  const first = episodes[0];
+  if (episodes.length === 1) return t("Episode {number}", { number: number.format(first) });
+  const last = episodes.at(-1);
+  const range = last - first + 1 === episodes.length
+    ? `${number.format(first)}–${number.format(last)}`
+    : episodes.map(episode => number.format(episode)).join(", ");
+  return t("Episodes {range}", { range });
+}
+
 async function loadEntries() {
   if (!catalog) return;
   pending?.abort();
   const controller = new AbortController();
   pending = controller;
-  const params = new URLSearchParams(state);
-  if (titleImdb !== null) {
-    params.set("field", "imdb");
-    params.set("q", titleImdb);
-  }
+  const season = titleSeason();
+  const params = new URLSearchParams(titleImdb === null ? state : { imdb: titleImdb, limit: state.limit });
+  if (titleImdb !== null && season !== null) params.set("season", season);
   const cursor = cursors.at(-1);
   if (cursor !== null) params.set("after", cursor);
 
@@ -424,10 +472,26 @@ async function loadEntries() {
   next.disabled = true;
   try {
     if (titleImdb !== null && !imdbPattern.test(titleImdb)) throw new Error(t("This page was not found."));
-    const { rows, total, next: nextId } = await getJSON("/api/items?" + params, controller.signal);
+    const result = await getJSON("/api/items?" + params, controller.signal);
     if (controller !== pending) return;
+    const { rows, total, next: nextId } = result;
+    if (titleImdb !== null) renderSeasonNav(result);
     const fragment = document.createDocumentFragment();
-    for (const row of rows) fragment.append(renderRow(row));
+    let lastGroup = null;
+    for (const row of rows) {
+      if (row.episodes) {
+        const group = row.episodes.join(",");
+        if (group !== lastGroup) {
+          const header = element("tr", undefined, "episode-group");
+          const cell = element("th", episodeHeading(row.episodes));
+          cell.colSpan = releaseColumns;
+          header.append(cell);
+          fragment.append(header);
+          lastGroup = group;
+        }
+      }
+      fragment.append(renderRow(row));
+    }
     entries.append(fragment);
 
     let summary = t("{count} entries", { count: number.format(0) });
@@ -640,7 +704,7 @@ function loadTitleMetadata() {
   titleHeading.textContent = heading;
   document.title = `${heading} · ${appTitle}`;
   if (imdbPattern.test(imdb)) {
-    updateSocialMetadata(`Releases for ${imdb}`, `Browse releases in the RARBG archive tagged with IMDb ID ${imdb}.`, titleURL(imdb));
+    updateSocialMetadata(`Releases for ${imdb}`, `Browse releases in the RARBG archive tagged with IMDb ID ${imdb}.`, titleURL(imdb, titleSeason()));
   } else {
     updateSocialMetadata();
   }
@@ -662,7 +726,7 @@ async function loadTmdb(lookup, linkedImdb = "") {
     if (lookup.imdb) {
       titleHeading.textContent = name;
       document.title = `${name} · ${appTitle}`;
-      updateSocialMetadata(name, metadata.overview || catalogDescription, titleURL(lookup.imdb));
+      updateSocialMetadata(name, metadata.overview || catalogDescription, titleURL(lookup.imdb, titleSeason()));
     } else {
       const link = element("a", name);
       link.href = titleURL(linkedImdb);
@@ -880,6 +944,17 @@ byId("reset").addEventListener("click", () => {
 document.querySelector(".side-nav").addEventListener("click", (event) => {
   const button = event.target.closest(".side-link");
   if (button) applyFilters({ category: button.dataset.category });
+});
+seasonNav.addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  if (!link || !plainLinkClick(event)) return;
+  event.preventDefault();
+  if (link.href === location.href) return;
+
+  cursors = [null];
+  history.replaceState({ ...history.state, cursors }, "", link.href);
+  setCanonical(titleURL(titleImdb, titleSeason()));
+  loadEntries();
 });
 previous.addEventListener("click", () => {
   if (cursors.length > 1) {

@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 import webbrowser
+from collections import defaultdict
 from contextlib import closing
 from datetime import date
 from html import escape, unescape
@@ -23,6 +24,14 @@ TITLE_ENTITY = re.compile(r"&([A-Za-z][A-Za-z0-9]*;|#(?:[0-9]{1,7}|[xX][0-9a-fA-
 C1_CONTROL = re.compile(r"[\x80-\x9f]")
 CYRILLIC_BYTE_PAIR = re.compile(r"[\xd0\xd1][\x80-\xbf]")
 INCOMPLETE_CYRILLIC = re.compile(r"[\xd0\xd1]\ufffd|(?:[\xd0\xd1]|&ETH|&Ntilde)\Z")
+TV_POSITION = re.compile(
+    r"(?<![A-Za-z0-9])(?:"
+    r"S(?P<season>[0-9]{1,2})(?P<episodes>(?:E[0-9]{1,3})*)(?:-E?(?P<last>[0-9]{1,3}))?"
+    r"|(?P<x_season>[0-9]{1,2})x(?P<x_episode>[0-9]{2,3})"
+    r"|Season[ ._-]+(?P<word_season>[0-9]{1,2})(?:[ ._-]+Episode[ ._-]+(?P<word_episode>[0-9]{1,3}))?"
+    r")(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
 GROUPS = {
     "movies": ("Movies", "movies"),
     "tv": ("TV", "tv"),
@@ -137,7 +146,23 @@ def readable_title(title):
     return INCOMPLETE_CYRILLIC.sub("\ufffd", restored)
 
 
+def page_limit(params):
+    limit = integer(params.get("limit", ["30"])[0], "Page size")
+    if limit not in {15, 30, 60, 100}:
+        raise ValueError("Choose 15, 30, 60, or 100 entries per page.")
+    return limit
+
+
+def listing(row):
+    result = dict(row)
+    result["title"] = readable_title(result["title"])
+    return result
+
+
 def browse(database, meta, params):
+    if "imdb" in params:
+        return title_releases(database, params)
+
     def get(key, default=""):
         return params.get(key, [default])[0]
 
@@ -217,22 +242,15 @@ def browse(database, meta, params):
         operator = "<" if order == "desc" else ">"
         conditions.append(f"id {operator} ?")
         values.append(integer(after, "Page cursor"))
-    limit = integer(get("limit", "30"), "Page size")
-    if limit not in {15, 30, 60, 100}:
-        raise ValueError("Choose 15, 30, 60, or 100 entries per page.")
+    limit = page_limit(params)
 
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
     rows = database.execute(
         f"SELECT {FIELDS} FROM items{where} ORDER BY id {order.upper()} LIMIT ?",
         [*values, limit + 1],
     ).fetchall()
-    listings = []
-    for row in rows[:limit]:
-        listing = dict(row)
-        listing["title"] = readable_title(listing["title"])
-        listings.append(listing)
     return {
-        "rows": listings,
+        "rows": [listing(row) for row in rows[:limit]],
         "total": total,
         "next": rows[limit - 1]["id"] if len(rows) > limit else None,
     }
@@ -255,6 +273,85 @@ def detail_record(params, database, catalog):
 def title_imdb(params):
     value = params.get("imdb", [""])[0]
     return value.lower() if re.fullmatch(r"tt[0-9]{1,18}", value, re.IGNORECASE) else None
+
+
+def title_season(params):
+    value = params.get("season", [""])[0]
+    if value == "other":
+        return value
+    return int(value) if re.fullmatch(r"[0-9]{1,2}", value) else None
+
+
+def release_position(title):
+    matches = list(TV_POSITION.finditer(title or ""))
+    if len(matches) != 1:
+        return None, ()
+
+    match = matches[0]
+    season = int(match["season"] or match["x_season"] or match["word_season"])
+    if match["season"] is not None:
+        episodes = tuple(int(episode) for episode in re.findall(r"[0-9]+", match["episodes"]))
+    else:
+        episode = match["x_episode"] or match["word_episode"]
+        episodes = (int(episode),) if episode is not None else ()
+
+    if match["last"] is not None:
+        last = int(match["last"])
+        if len(episodes) != 1 or last < episodes[0]:
+            return None, ()
+        episodes = tuple(range(episodes[0], last + 1))
+    elif re.match(r"\s*-\s*E?[0-9]{1,3}(?![A-Za-z0-9])", title[match.end():], re.IGNORECASE):
+        # An unparsed range can span several seasons or episodes.
+        return None, ()
+    return season, tuple(sorted(set(episodes)))
+
+
+def title_releases(database, params):
+    imdb = title_imdb(params)
+    if not imdb:
+        raise ValueError("This page was not found.")
+
+    limit = page_limit(params)
+    season = title_season(params)
+    rows = database.execute(
+        f"SELECT {FIELDS} FROM items WHERE imdb = ? ORDER BY id DESC", (imdb,),
+    ).fetchall()
+    groups = defaultdict(list)
+    if any((row["cat"] or "").split("_", 1)[0] == "tv" for row in rows):
+        for row in rows:
+            row_season, episodes = release_position(row["title"])
+            groups[row_season].append((row, episodes))
+
+    seasons = [{"season": value, "count": len(groups[value])} for value in sorted(
+        value for value in groups if value is not None
+    )]
+    if not seasons or season is None:
+        selected = [(row, None) for row in rows]
+    elif season == "other":
+        selected = groups.get(None, [])
+    else:
+        selected = sorted(groups.get(season, []), key=lambda item: item[1])
+
+    after = params.get("after", [""])[0]
+    start = 0
+    if after:
+        cursor = integer(after, "Page cursor")
+        start = next((index + 1 for index, (row, _) in enumerate(selected) if row["id"] == cursor), len(selected))
+    page = selected[start:start + limit]
+    results = []
+    for row, episodes in page:
+        result = listing(row)
+        if seasons and isinstance(season, int):
+            result["episodes"] = episodes
+        results.append(result)
+    return {
+        "rows": results,
+        "total": len(selected),
+        "next": page[-1][0]["id"] if start + len(page) < len(selected) else None,
+        "seasons": seasons,
+        "all": len(rows),
+        "other": len(groups.get(None, [])) if seasons else 0,
+    }
 
 
 def tmdb_metadata(query, database, catalog):
@@ -303,7 +400,10 @@ def render_page(template, origin, query, database, catalog):
         preview_title = f"Releases for {imdb}"
         page_title = f"{preview_title} · {app_title}"
         description = f"Browse releases in the RARBG archive tagged with IMDb ID {imdb}."
-        canonical += "?" + urlencode({"imdb": imdb})
+        title_params = {"imdb": imdb}
+        if (season := title_season(params)) is not None:
+            title_params["season"] = season
+        canonical += "?" + urlencode(title_params)
 
     image_url = escape(origin + "/social-preview.jpg?v=2")
     image_secure_tag = (

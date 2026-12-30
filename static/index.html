@@ -29,9 +29,9 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
   <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152.png">
   <script src="/theme.js"></script>
-  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/app.css?v=season-picker">
   <script src="/i18n.js" defer></script>
-  <script src="/app.js" defer></script>
+  <script src="/app.js?v=season-picker" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -133,6 +133,7 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
           <button class="secondary" type="submit" data-translate>Apply dates</button>
         </div>
       </form>
+      <nav id="season-nav" class="season-nav" aria-label="Browse seasons" data-translate-label hidden></nav>
       <div class="results-head">
         <div><h2 id="results-title" data-translate>All entries</h2><p id="results-status" role="status" aria-live="polite" data-translate>Opening catalog…</p></div>
         <label class="page-size"><span data-translate>Rows per page</span><select id="page-size"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option><option value="100">100</option></select></label>
