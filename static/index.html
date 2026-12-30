@@ -103,6 +103,7 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
       <div class="stat"><span data-translate>Categories</span><strong id="category-count">—</strong></div>
       <div class="stat"><span data-translate>Recorded date range</span><strong id="date-range">—</strong></div>
     </section>
+    <div id="title-view" hidden></div>
     <section id="catalog-view" class="catalog" aria-label="Browse entries" data-translate-label>
       <form id="search-form" class="search-panel">
         <div class="search-row">
@@ -172,6 +173,7 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
         <img id="tmdb-poster" class="tmdb-poster" width="500" height="750" alt="" referrerpolicy="no-referrer" hidden>
         <div class="tmdb-body">
           <header class="tmdb-heading">
+            <h1 id="title-view-heading" tabindex="-1" dir="auto" hidden></h1>
             <h2 id="tmdb-title" dir="auto"></h2>
             <a id="tmdb-source" target="_blank" rel="noopener noreferrer" aria-label="The Movie Database">
               <img src="/tmdb-logo.svg" width="41" height="30" alt="TMDB">

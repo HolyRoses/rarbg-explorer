@@ -57,6 +57,7 @@
   "Could not reach the local server.": "Impossibile contattare il server locale.",
   "All {group}": "{group} (tutti)",
   "Search results": "Risultati della ricerca",
+  "Matching releases": "Pubblicazioni corrispondenti",
   "Loading entries…": "Caricamento delle voci…",
   "Page {page}": "Pagina {page}",
   "{count} entries": "{count} voci",

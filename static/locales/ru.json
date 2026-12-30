@@ -57,6 +57,7 @@
   "Could not reach the local server.": "Не удалось подключиться к локальному серверу.",
   "All {group}": "{group} (все)",
   "Search results": "Результаты поиска",
+  "Matching releases": "Подходящие релизы",
   "Loading entries…": "Загрузка записей…",
   "Page {page}": "Страница {page}",
   "{count} entries": "{count} записей",

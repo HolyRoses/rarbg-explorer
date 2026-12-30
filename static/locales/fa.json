@@ -57,6 +57,7 @@
   "Could not reach the local server.": "اتصال به سرور محلی برقرار نشد.",
   "All {group}": "{group} (همه)",
   "Search results": "نتایج جستجو",
+  "Matching releases": "انتشارهای مطابق",
   "Loading entries…": "در حال بارگیری رکوردها…",
   "Page {page}": "صفحهٔ {page}",
   "{count} entries": "{count} رکورد",

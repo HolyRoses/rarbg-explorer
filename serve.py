@@ -208,6 +208,10 @@ def browse(database, meta, params):
     order = get("order", "desc")
     if order not in {"asc", "desc"}:
         raise ValueError("Unknown sort order.")
+    if term and field == "imdb":
+        where = " AND ".join(conditions)
+        total = database.execute(f"SELECT COUNT(*) FROM items WHERE {where}", values).fetchone()[0]
+
     after = get("after")
     if after:
         operator = "<" if order == "desc" else ">"
@@ -248,15 +252,31 @@ def detail_record(params, database, catalog):
     return None
 
 
+def title_imdb(params):
+    value = params.get("imdb", [""])[0]
+    return value.lower() if re.fullmatch(r"tt[0-9]{1,18}", value, re.IGNORECASE) else None
+
+
 def tmdb_metadata(query, database, catalog):
     if not tmdb.enabled():
         return {"metadata": None}
     params = parse_qs(query, keep_blank_values=True, max_num_fields=3)
-    record = detail_record(params, database, catalog)
-    if not record or (record["cat"] or "").split("_", 1)[0] == "xxx":
-        return {"metadata": None}
+    if "imdb" in params and "hash" not in params and "id" not in params:
+        imdb = title_imdb(params)
+        if imdb:
+            with closing(connect(database)) as connection:
+                match = connection.execute(
+                    "SELECT 1 FROM items WHERE imdb = ? AND COALESCE(cat, '') <> 'xxx' "
+                    "AND COALESCE(cat, '') NOT GLOB 'xxx_*' LIMIT 1",
+                    (imdb,),
+                ).fetchone()
+            if not match:
+                imdb = None
+    else:
+        record = detail_record(params, database, catalog)
+        imdb = record["imdb"] if record and (record["cat"] or "").split("_", 1)[0] != "xxx" else None
     language = params.get("language", ["en-US"])[0]
-    return {"metadata": tmdb.title_metadata(record["imdb"], language)}
+    return {"metadata": tmdb.title_metadata(imdb, language) if imdb else None}
 
 
 def render_page(template, origin, query, database, catalog):
@@ -279,6 +299,11 @@ def render_page(template, origin, query, database, catalog):
             canonical += "?" + urlencode({"hash": record["hash"].upper()})
         else:
             canonical += "?" + urlencode({"id": record["id"]})
+    elif "hash" not in params and "id" not in params and (imdb := title_imdb(params)):
+        preview_title = f"Releases for {imdb}"
+        page_title = f"{preview_title} · {app_title}"
+        description = f"Browse releases in the RARBG archive tagged with IMDb ID {imdb}."
+        canonical += "?" + urlencode({"imdb": imdb})
 
     image_url = escape(origin + "/social-preview.jpg?v=2")
     image_secure_tag = (

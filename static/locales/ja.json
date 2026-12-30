@@ -57,6 +57,7 @@
   "Could not reach the local server.": "ローカルサーバーに接続できませんでした。",
   "All {group}": "{group}（すべて）",
   "Search results": "検索結果",
+  "Matching releases": "一致するリリース",
   "Loading entries…": "項目を読み込んでいます…",
   "Page {page}": "{page} ページ",
   "{count} entries": "{count} 件",

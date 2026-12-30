@@ -57,6 +57,7 @@
   "Could not reach the local server.": "स्थानीय सर्वर से कनेक्ट नहीं हो सका।",
   "All {group}": "{group} (सभी)",
   "Search results": "खोज के नतीजे",
+  "Matching releases": "मेल खाने वाली रिलीज़",
   "Loading entries…": "रिकॉर्ड लोड हो रहे हैं…",
   "Page {page}": "पेज {page}",
   "{count} entries": "{count} रिकॉर्ड",

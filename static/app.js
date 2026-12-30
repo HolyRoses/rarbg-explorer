@@ -16,6 +16,8 @@ const dates = byId("date-filters");
 const dateToggle = byId("date-toggle");
 const entries = byId("entries");
 const catalogView = byId("catalog-view");
+const titleView = byId("title-view");
+const titleHeading = byId("title-view-heading");
 const detailPage = byId("detail-page");
 const detailTitle = byId("detail-title");
 const detailName = byId("detail-name");
@@ -29,6 +31,8 @@ const tmdbCredits = byId("tmdb-credits");
 const watchCredit = byId("watch-credit");
 const tmdbPoster = byId("tmdb-poster");
 const tmdbGenres = byId("tmdb-genres");
+const tmdbTitle = byId("tmdb-title");
+const tmdbSource = byId("tmdb-source");
 const shareTorrent = byId("share-torrent");
 const shareStatus = byId("share-status");
 const shareURL = byId("share-url");
@@ -66,6 +70,7 @@ const placeholders = {
 };
 const defaults = { q: "", field: "title", category: "", from: "", to: "", order: "desc", limit: "30" };
 const infoHashPattern = /^[a-f0-9]{40}$/i;
+const imdbPattern = /^tt[0-9]{1,18}$/i;
 const trackerProtocols = new Set(["udp:", "http:", "https:"]);
 const defaultTrackers = [
   "udp://tracker.opentrackr.org:1337/announce",
@@ -91,6 +96,7 @@ let followingCursor = null;
 let pending;
 let catalog;
 let detailRow;
+let titleImdb = null;
 let tmdbRequest;
 let tmdbLanguage = "en-US";
 let magnetNoticeTimer;
@@ -209,6 +215,14 @@ function detailRoute() {
   return null;
 }
 
+function titleRoute(search = location.search) {
+  return new URLSearchParams(search).get("imdb")?.toLowerCase() ?? null;
+}
+
+function titleURL(imdb) {
+  return "/?" + new URLSearchParams({ imdb: imdb.toLowerCase() });
+}
+
 function detailURL(row) {
   const params = infoHashPattern.test(row.hash)
     ? new URLSearchParams({ hash: row.hash.toUpperCase() })
@@ -220,17 +234,10 @@ function plainLinkClick(event) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-function updateSocialMetadata(row) {
+function updateSocialMetadata(title = appTitle, description = catalogDescription, path = "/") {
   if (!canonicalLink || !catalogDescription) return;
 
-  const title = row ? row.title || "Entry details" : appTitle;
-  let description = catalogDescription;
-  if (row) {
-    const details = [row.cat, row.dt?.slice(0, 10)];
-    if (row.size !== null) details.push(`${row.size.toLocaleString("en-US")} bytes`);
-    description = details.filter(Boolean).join(" · ") || catalogDescription;
-  }
-  canonicalLink.href = new URL(row ? detailURL(row) : "/", canonicalHome).href;
+  canonicalLink.href = new URL(path, canonicalHome).href;
   const tags = [
     ['meta[name="description"]', description],
     ['meta[property="og:title"]', title],
@@ -242,26 +249,59 @@ function updateSocialMetadata(row) {
   for (const [selector, content] of tags) document.querySelector(selector)?.setAttribute("content", content);
 }
 
-function showView(showDetail) {
-  byId("catalog-heading").hidden = showDetail;
-  byId("catalog-stats").hidden = showDetail;
+function returnLabel(url) {
+  const search = new URL(url, location.href).search;
+  const params = new URLSearchParams(search);
+  if (params.has("hash") || params.has("id")) return t("Entry details");
+  if (params.has("imdb")) return t("Matching releases");
+  return resultsTitle(urlState(search));
+}
+
+function showView(view) {
+  const showDetail = view === "detail";
+  const showTitle = view === "title";
+  byId("catalog-heading").hidden = showDetail || showTitle;
+  byId("catalog-stats").hidden = showDetail || showTitle;
   catalogView.hidden = showDetail;
-  backToCatalog.hidden = !showDetail;
+  form.hidden = showTitle;
+  titleView.hidden = !showTitle;
+  backToCatalog.hidden = !(showDetail || showTitle);
   detailPage.hidden = !showDetail;
-  if (showDetail) {
+
+  if (showTitle && tmdbDetails.parentElement !== titleView) {
+    titleView.append(tmdbDetails);
+    catalogView.after(tmdbCredits);
+  } else if (!showTitle && tmdbDetails.parentElement === titleView) {
+    detailContent.before(tmdbDetails);
+    detailPage.append(tmdbCredits);
+  }
+  titleHeading.hidden = !showTitle;
+  tmdbTitle.hidden = showTitle;
+  tmdbDetails.setAttribute("aria-labelledby", showTitle ? titleHeading.id : tmdbTitle.id);
+
+  if (!showTitle) titleImdb = null;
+  if (!showDetail) detailRow = null;
+  if (showDetail || showTitle) {
     const returnTo = history.state?.returnTo;
     backToCatalog.href = returnTo || "/";
     byId("catalog-back-arrow").hidden = !returnTo;
     byId("catalog-back-label").textContent = returnTo
-      ? t("Back to {view}", { view: resultsTitle(urlState(new URL(returnTo, location.href).search)) })
+      ? t("Back to {view}", { view: returnLabel(returnTo) })
       : t("Browse entries");
   } else {
-    detailRow = null;
     clearTmdb();
     document.title = appTitle;
     updateSocialMetadata();
   }
   syncCategoryNavigation();
+}
+
+function openTitle(imdb) {
+  const returnTo = location.pathname + location.search;
+  history.pushState({ returnTo }, "", titleURL(imdb));
+  restoreRoute();
+  window.scrollTo(0, 0);
+  titleHeading.focus({ preventScroll: true });
 }
 
 function openEntry(row) {
@@ -283,13 +323,15 @@ function restoreRoute() {
   }
 
   const returningFromDetail = !detailPage.hidden;
-  showView(false);
-  state = urlState();
+  titleImdb = titleRoute();
+  showView(titleImdb === null ? "catalog" : "title");
+  state = titleImdb === null ? urlState() : { ...defaults, limit: history.state?.limit || defaults.limit };
   cursors = history.state?.cursors || [null];
   toggleDates(Boolean(state.from || state.to));
   syncControls();
+  if (titleImdb !== null) loadTitleMetadata();
   loadEntries();
-  if (returningFromDetail) byId("catalog-heading").querySelector("h1").focus({ preventScroll: true });
+  if (returningFromDetail && titleImdb === null) byId("catalog-heading").querySelector("h1").focus({ preventScroll: true });
 }
 
 function toggleDates(open) {
@@ -318,7 +360,7 @@ function syncCategoryNavigation() {
   const group = categoriesToGroup.get(state.category);
   const highlighted = group && group.categories.length > 1 ? "group:" + group.key : state.category;
   for (const button of document.querySelectorAll(".side-link")) {
-    const selected = detailPage.hidden && button.dataset.category === highlighted;
+    const selected = detailPage.hidden && titleView.hidden && button.dataset.category === highlighted;
     button.classList.toggle("active", selected);
     if (selected) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
@@ -337,7 +379,7 @@ function applyFilters(overrides = {}) {
     ...overrides,
   };
   writeURL();
-  showView(false);
+  showView("catalog");
   cursors = [null];
   history.replaceState({ cursors }, "");
   syncControls();
@@ -365,10 +407,14 @@ async function loadEntries() {
   const controller = new AbortController();
   pending = controller;
   const params = new URLSearchParams(state);
+  if (titleImdb !== null) {
+    params.set("field", "imdb");
+    params.set("q", titleImdb);
+  }
   const cursor = cursors.at(-1);
   if (cursor !== null) params.set("after", cursor);
 
-  byId("results-title").textContent = resultsTitle();
+  byId("results-title").textContent = titleImdb === null ? resultsTitle() : t("Matching releases");
   byId("results-status").textContent = t("Loading entries…");
   byId("page-number").textContent = t("Page {page}", { page: number.format(cursors.length) });
   byId("empty").hidden = true;
@@ -377,6 +423,7 @@ async function loadEntries() {
   previous.disabled = true;
   next.disabled = true;
   try {
+    if (titleImdb !== null && !imdbPattern.test(titleImdb)) throw new Error(t("This page was not found."));
     const { rows, total, next: nextId } = await getJSON("/api/items?" + params, controller.signal);
     if (controller !== pending) return;
     const fragment = document.createDocumentFragment();
@@ -396,7 +443,8 @@ async function loadEntries() {
         summary = t("{range} of {total} entries", { range, total: number.format(total) });
       }
     } else {
-      showEmpty(t("No matching entries"), t("Try a different search or broaden your filters."));
+      const message = titleImdb === null ? t("Try a different search or broaden your filters.") : "";
+      showEmpty(t("No matching entries"), message);
     }
     if (state.q) summary = t("{summary} for “{query}”", { summary, query: state.q });
     byId("results-status").textContent = summary;
@@ -571,7 +619,7 @@ function clearTmdb() {
   }
   if (watchCredit) watchCredit.hidden = true;
   if (!tmdbDetails) return;
-  tmdbDetails.hidden = true;
+  tmdbDetails.hidden = titleImdb === null;
   if (tmdbCredits) {
     tmdbCredits.hidden = true;
     tmdbCredits.open = false;
@@ -579,24 +627,53 @@ function clearTmdb() {
   tmdbPoster.hidden = true;
   tmdbPoster.removeAttribute("src");
   tmdbGenres.replaceChildren();
-  byId("tmdb-title").textContent = "";
+  tmdbTitle.textContent = "";
   byId("tmdb-subtitle").textContent = "";
   byId("tmdb-overview").textContent = "";
-  byId("tmdb-source").removeAttribute("href");
+  tmdbSource.hidden = true;
+  tmdbSource.removeAttribute("href");
 }
 
-async function loadTmdb(row) {
+function loadTitleMetadata() {
+  const imdb = titleImdb;
+  const heading = imdbPattern.test(imdb) ? `${t("IMDb ID")} ${imdb}` : t("Title");
+  titleHeading.textContent = heading;
+  document.title = `${heading} · ${appTitle}`;
+  if (imdbPattern.test(imdb)) {
+    updateSocialMetadata(`Releases for ${imdb}`, `Browse releases in the RARBG archive tagged with IMDb ID ${imdb}.`, titleURL(imdb));
+  } else {
+    updateSocialMetadata();
+  }
+  loadTmdb({ imdb });
+}
+
+async function loadTmdb(lookup, linkedImdb = "") {
   clearTmdb();
-  if (!tmdbDetails || !/^tt[0-9]+$/i.test(row.imdb || "")) return;
+  if (!imdbPattern.test(lookup.imdb || linkedImdb)) return;
 
   const controller = new AbortController();
   tmdbRequest = controller;
-  const params = new URLSearchParams({ id: row.id, language: tmdbLanguage });
+  const params = new URLSearchParams({ ...lookup, language: tmdbLanguage });
   try {
     const { metadata } = await getJSON("/api/tmdb?" + params, controller.signal);
-    if (!metadata || controller !== tmdbRequest || row !== detailRow) return;
+    if (!metadata || controller !== tmdbRequest) return;
 
-    byId("tmdb-title").textContent = metadata.year ? `${metadata.title} (${metadata.year})` : metadata.title;
+    const name = metadata.year ? `${metadata.title} (${metadata.year})` : metadata.title;
+    if (lookup.imdb) {
+      titleHeading.textContent = name;
+      document.title = `${name} · ${appTitle}`;
+      updateSocialMetadata(name, metadata.overview || catalogDescription, titleURL(lookup.imdb));
+    } else {
+      const link = element("a", name);
+      link.href = titleURL(linkedImdb);
+      link.title = t("Matching releases");
+      link.addEventListener("click", (event) => {
+        if (!plainLinkClick(event)) return;
+        event.preventDefault();
+        openTitle(linkedImdb);
+      });
+      tmdbTitle.replaceChildren(link);
+    }
     const subtitle = byId("tmdb-subtitle");
     subtitle.textContent = metadata.subtitle;
     subtitle.hidden = !metadata.subtitle;
@@ -609,12 +686,13 @@ async function loadTmdb(row) {
       tmdbPoster.src = metadata.poster_url;
       tmdbPoster.hidden = false;
     }
-    if (detailWatch && metadata.watch_url) {
+    if (linkedImdb && detailWatch && metadata.watch_url) {
       detailWatch.href = metadata.watch_url;
       detailWatch.hidden = false;
       if (watchCredit) watchCredit.hidden = false;
     }
-    byId("tmdb-source").href = metadata.url;
+    tmdbSource.href = metadata.url;
+    tmdbSource.hidden = false;
     tmdbDetails.hidden = false;
     if (tmdbCredits) tmdbCredits.hidden = false;
   } catch {
@@ -639,7 +717,7 @@ async function loadDetails({ field, value }) {
   pending?.abort();
   const controller = new AbortController();
   pending = controller;
-  showView(true);
+  showView("detail");
 
   if (!(field === "hash" ? infoHashPattern.test(value) : /^[1-9][0-9]{0,18}$/.test(value))) {
     showDetailMessage(t("This page was not found."));
@@ -660,14 +738,16 @@ async function loadDetails({ field, value }) {
 
 function showDetails(row) {
   const title = row.title || t("(Untitled)");
-  showView(true);
+  showView("detail");
   detailName.replaceChildren();
   for (const part of title.split(/(?<=[._-])/)) {
     if (detailName.childNodes.length) detailName.append(element("wbr"));
     detailName.append(part);
   }
   document.title = `${title} · ${appTitle}`;
-  updateSocialMetadata(row);
+  const socialDetails = [row.cat, row.dt?.slice(0, 10)];
+  if (row.size !== null) socialDetails.push(`${row.size.toLocaleString("en-US")} bytes`);
+  updateSocialMetadata(row.title || "Entry details", socialDetails.filter(Boolean).join(" · ") || catalogDescription, detailURL(row));
   detailMessage.hidden = true;
   detailContent.hidden = false;
 
@@ -729,7 +809,7 @@ function showDetails(row) {
   detailRow = row;
   magnetBuilder.hidden = !hasHash;
   updateMagnet();
-  if (changedEntry) loadTmdb(row);
+  if (changedEntry) loadTmdb({ id: row.id }, row.imdb);
 }
 
 shareTorrent.addEventListener("click", async () => {
@@ -781,7 +861,17 @@ field.addEventListener("change", () => {
 });
 category.addEventListener("change", () => applyFilters());
 order.addEventListener("change", () => applyFilters());
-pageSize.addEventListener("change", () => applyFilters());
+pageSize.addEventListener("change", () => {
+  if (titleImdb === null) {
+    applyFilters();
+    return;
+  }
+
+  state.limit = pageSize.value;
+  cursors = [null];
+  history.replaceState({ ...history.state, cursors, limit: state.limit }, "");
+  loadEntries();
+});
 dateToggle.addEventListener("click", () => toggleDates(dates.hidden));
 byId("reset").addEventListener("click", () => {
   toggleDates(false);
@@ -794,7 +884,7 @@ document.querySelector(".side-nav").addEventListener("click", (event) => {
 previous.addEventListener("click", () => {
   if (cursors.length > 1) {
     cursors.pop();
-    history.replaceState({ cursors }, "");
+    history.replaceState({ ...history.state, cursors }, "");
     loadEntries();
     byId("results-title").scrollIntoView({ block: "nearest" });
   }
@@ -802,7 +892,7 @@ previous.addEventListener("click", () => {
 next.addEventListener("click", () => {
   if (followingCursor !== null) {
     cursors.push(followingCursor);
-    history.replaceState({ cursors }, "");
+    history.replaceState({ ...history.state, cursors }, "");
     loadEntries();
     byId("results-title").scrollIntoView({ block: "nearest" });
   }
@@ -814,7 +904,7 @@ backToCatalog.addEventListener("click", (event) => {
 });
 window.addEventListener("popstate", restoreRoute);
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || !detailPage.hidden ||
+  if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || !detailPage.hidden || !titleView.hidden ||
       event.target.closest("input, select, textarea, [contenteditable]")) return;
   event.preventDefault();
   query.focus();
@@ -847,10 +937,15 @@ async function applyLanguage() {
   if (catalog) {
     renderCatalog();
     syncCategoryNavigation();
-    if (detailPage.hidden) loadEntries();
-    else if (detailRow) {
+    if (detailPage.hidden) {
+      if (titleImdb !== null) {
+        showView("title");
+        if (changedTmdbLanguage) loadTitleMetadata();
+      }
+      loadEntries();
+    } else if (detailRow) {
       showDetails(detailRow);
-      if (changedTmdbLanguage) loadTmdb(detailRow);
+      if (changedTmdbLanguage) loadTmdb({ id: detailRow.id }, detailRow.imdb);
     } else restoreRoute();
   }
   languagePicker.disabled = false;
@@ -861,7 +956,8 @@ languagePicker.addEventListener("change", () => {
   saveLanguage(languagePicker.value);
   applyLanguage();
 });
-showView(Boolean(detailRoute()));
+titleImdb = detailRoute() ? null : titleRoute();
+showView(detailRoute() ? "detail" : titleImdb === null ? "catalog" : "title");
 applyLanguage().then(() => getJSON("/api/catalog")).then((meta) => {
   catalog = meta;
   renderCatalog();

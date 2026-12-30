@@ -57,6 +57,7 @@
   "Could not reach the local server.": "Yerli serverlə əlaqə qurulmadı.",
   "All {group}": "{group} (hamısı)",
   "Search results": "Axtarış nəticələri",
+  "Matching releases": "Uyğun buraxılışlar",
   "Loading entries…": "Qeydlər yüklənir…",
   "Page {page}": "Səhifə {page}",
   "{count} entries": "{count} qeyd",

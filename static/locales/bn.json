@@ -57,6 +57,7 @@
   "Could not reach the local server.": "স্থানীয় সার্ভারে সংযোগ করা যায়নি।",
   "All {group}": "{group} (সব)",
   "Search results": "অনুসন্ধানের ফলাফল",
+  "Matching releases": "মিলে যাওয়া রিলিজ",
   "Loading entries…": "রেকর্ড লোড হচ্ছে…",
   "Page {page}": "পৃষ্ঠা {page}",
   "{count} entries": "{count}টি রেকর্ড",

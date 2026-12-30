@@ -57,6 +57,7 @@
   "Could not reach the local server.": "No se pudo conectar con el servidor local.",
   "All {group}": "{group} (todo)",
   "Search results": "Resultados de búsqueda",
+  "Matching releases": "Publicaciones coincidentes",
   "Loading entries…": "Cargando entradas…",
   "Page {page}": "Página {page}",
   "{count} entries": "{count} entradas",

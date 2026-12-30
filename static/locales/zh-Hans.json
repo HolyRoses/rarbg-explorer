@@ -57,6 +57,7 @@
   "Could not reach the local server.": "无法连接本地服务器。",
   "All {group}": "{group}（全部）",
   "Search results": "搜索结果",
+  "Matching releases": "匹配的发布",
   "Loading entries…": "正在加载条目…",
   "Page {page}": "第 {page} 页",
   "{count} entries": "{count} 条",

@@ -57,6 +57,7 @@
   "Could not reach the local server.": "로컬 서버에 연결할 수 없습니다.",
   "All {group}": "{group} 전체",
   "Search results": "검색 결과",
+  "Matching releases": "일치하는 릴리스",
   "Loading entries…": "항목을 불러오는 중…",
   "Page {page}": "{page}페이지",
   "{count} entries": "{count}개 항목",

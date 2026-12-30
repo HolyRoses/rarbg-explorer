@@ -285,7 +285,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .tmdb-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tmdb-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .tmdb-heading h2 { min-width: 0; margin: 0; font-size: 21px; line-height: 1.25; }
-.tmdb-heading a { flex: none; display: inline-flex; }
+#title-view .tmdb-details { margin-bottom: 17px; }
+#title-view-heading { min-width: 0; font-size: clamp(26px, 3.6vw, 42px); line-height: 1.12; }
+#tmdb-title a { color: var(--accent); text-underline-offset: .18em; }
+#tmdb-title a:hover { color: var(--accent-hover); }
+#tmdb-source { flex: none; display: inline-flex; }
 .tmdb-heading img { object-fit: contain; }
 #tmdb-subtitle { margin: 5px 0 0; color: var(--muted); }
 .tmdb-genres { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; padding: 0; list-style: none; }

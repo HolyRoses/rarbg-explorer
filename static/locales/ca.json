@@ -57,6 +57,7 @@
   "Could not reach the local server.": "No s’ha pogut connectar amb el servidor local.",
   "All {group}": "{group} (tot)",
   "Search results": "Resultats de la cerca",
+  "Matching releases": "Publicacions coincidents",
   "Loading entries…": "S’estan carregant les entrades…",
   "Page {page}": "Pàgina {page}",
   "{count} entries": "{count} entrades",

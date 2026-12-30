@@ -57,6 +57,7 @@
   "Could not reach the local server.": "Няма връзка с локалния сървър.",
   "All {group}": "{group} (всички)",
   "Search results": "Резултати от търсенето",
+  "Matching releases": "Съвпадащи издания",
   "Loading entries…": "Записите се зареждат…",
   "Page {page}": "Страница {page}",
   "{count} entries": "{count} записа",

@@ -57,6 +57,7 @@
   "Could not reach the local server.": "Tidak dapat terhubung ke server lokal.",
   "All {group}": "{group} (semua)",
   "Search results": "Hasil pencarian",
+  "Matching releases": "Rilisan yang cocok",
   "Loading entries…": "Memuat entri…",
   "Page {page}": "Halaman {page}",
   "{count} entries": "{count} entri",

@@ -57,6 +57,7 @@
   "Could not reach the local server.": "Nepodařilo se připojit k místnímu serveru.",
   "All {group}": "{group} (vše)",
   "Search results": "Výsledky vyhledávání",
+  "Matching releases": "Odpovídající vydání",
   "Loading entries…": "Načítají se záznamy…",
   "Page {page}": "Stránka {page}",
   "{count} entries": "Počet záznamů: {count}",

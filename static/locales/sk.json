@@ -57,6 +57,7 @@
   "Could not reach the local server.": "Nepodarilo sa pripojiť k lokálnemu serveru.",
   "All {group}": "{group} (všetky)",
   "Search results": "Výsledky vyhľadávania",
+  "Matching releases": "Zodpovedajúce vydania",
   "Loading entries…": "Načítavajú sa záznamy…",
   "Page {page}": "Strana {page}",
   "{count} entries": "Počet záznamov: {count}",

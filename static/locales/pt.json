@@ -57,6 +57,7 @@
   "Could not reach the local server.": "Não foi possível acessar o servidor local.",
   "All {group}": "{group} (todos)",
   "Search results": "Resultados da pesquisa",
+  "Matching releases": "Lançamentos correspondentes",
   "Loading entries…": "Carregando entradas…",
   "Page {page}": "Página {page}",
   "{count} entries": "{count} entradas",
