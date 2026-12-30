@@ -1,8 +1,8 @@
 "use strict";
 
 const interfaceLanguages = new Set([
-  "en", "az", "bg", "bn", "ca", "de", "es", "fa", "fr", "he", "hi", "id", "it", "ja",
-  "ko", "pt", "ru", "zh-Hans", "zh-Hant",
+  "en", "az", "bg", "bn", "ca", "cs", "de", "es", "fa", "fr", "he", "hi", "id", "it",
+  "ja", "ko", "pt", "ru", "sk", "zh-Hans", "zh-Hant",
 ]);
 const regionalLanguageOptions = new Set(["es-ES", "es-MX", "fr-FR", "fr-CA"]);
 const regionalLanguageDefaults = new Map([["es", "es-MX"], ["fr", "fr-FR"]]);
