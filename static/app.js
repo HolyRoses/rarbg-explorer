@@ -20,10 +20,17 @@ const detailPage = byId("detail-page");
 const detailTitle = byId("detail-title");
 const detailName = byId("detail-name");
 const detailMessage = byId("detail-message");
+const detailActions = byId("detail-actions");
 const detailShortcuts = byId("detail-shortcuts");
 const detailContent = byId("detail-content");
+const shareTorrent = byId("share-torrent");
+const shareStatus = byId("share-status");
+const shareURL = byId("share-url");
 const backToCatalog = byId("back-to-catalog");
-const appTitle = document.title;
+const appTitle = document.querySelector('meta[property="og:site_name"]')?.content || "RARBG Explorer";
+const canonicalLink = document.querySelector('link[rel="canonical"]');
+const catalogDescription = document.querySelector('meta[name="description"]')?.dataset.catalogDescription;
+const canonicalHome = new URL("/", canonicalLink?.href || location.href);
 const magnetBuilder = byId("magnet-builder");
 const trackers = byId("trackers");
 const magnetLink = byId("magnet-link");
@@ -205,6 +212,28 @@ function plainLinkClick(event) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
+function updateSocialMetadata(row) {
+  if (!canonicalLink || !catalogDescription) return;
+
+  const title = row ? row.title || "Entry details" : appTitle;
+  let description = catalogDescription;
+  if (row) {
+    const details = [row.cat, row.dt?.slice(0, 10)];
+    if (row.size !== null) details.push(`${row.size.toLocaleString("en-US")} bytes`);
+    description = details.filter(Boolean).join(" · ") || catalogDescription;
+  }
+  canonicalLink.href = new URL(row ? detailURL(row) : "/", canonicalHome).href;
+  const tags = [
+    ['meta[name="description"]', description],
+    ['meta[property="og:title"]', title],
+    ['meta[property="og:description"]', description],
+    ['meta[property="og:url"]', canonicalLink.href],
+    ['meta[name="twitter:title"]', title],
+    ['meta[name="twitter:description"]', description],
+  ];
+  for (const [selector, content] of tags) document.querySelector(selector)?.setAttribute("content", content);
+}
+
 function showView(showDetail) {
   byId("catalog-heading").hidden = showDetail;
   byId("catalog-stats").hidden = showDetail;
@@ -221,6 +250,7 @@ function showView(showDetail) {
   } else {
     detailRow = null;
     document.title = appTitle;
+    updateSocialMetadata();
   }
   syncCategoryNavigation();
 }
@@ -529,7 +559,7 @@ function showDetailMessage(message) {
   document.title = `${t("Entry details")} · ${appTitle}`;
   detailMessage.textContent = message;
   detailMessage.hidden = false;
-  detailShortcuts.hidden = true;
+  detailActions.hidden = true;
   detailContent.hidden = true;
 }
 
@@ -565,6 +595,7 @@ function showDetails(row) {
     detailName.append(part);
   }
   document.title = `${title} · ${appTitle}`;
+  updateSocialMetadata(row);
   detailMessage.hidden = true;
   detailContent.hidden = false;
 
@@ -575,8 +606,8 @@ function showDetails(row) {
     imdb.title = "IMDb";
     shortcuts.push(imdb);
   }
-  detailShortcuts.replaceChildren(...shortcuts);
-  detailShortcuts.hidden = !shortcuts.length;
+  detailShortcuts.replaceChildren(...shortcuts, shareTorrent);
+  detailActions.hidden = false;
   const details = byId("detail-fields");
   const status = byId("copy-status");
   status.textContent = "";
@@ -616,11 +647,44 @@ function showDetails(row) {
     line.append(value);
     details.append(line);
   }
-  if (detailRow !== row) magnetBuilder.open = true;
+  if (detailRow !== row) {
+    magnetBuilder.open = true;
+    shareStatus.textContent = "";
+    shareURL.hidden = true;
+  }
   detailRow = row;
   magnetBuilder.hidden = !hasHash;
   updateMagnet();
 }
+
+shareTorrent.addEventListener("click", async () => {
+  const row = detailRow;
+  if (!row) return;
+
+  shareStatus.textContent = "";
+  shareURL.hidden = true;
+  const url = new URL(detailURL(row), canonicalHome).href;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: row.title || t("(Untitled)"), url });
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError" || detailRow !== row) return;
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(url);
+    if (detailRow === row) shareStatus.textContent = t("Link copied.");
+  } catch {
+    if (detailRow !== row) return;
+    shareURL.value = url;
+    shareURL.hidden = false;
+    shareURL.focus();
+    shareURL.select();
+    shareStatus.textContent = t("Clipboard unavailable. Select the value to copy it.");
+  }
+});
 
 trackers.value = defaultTrackers.join("\n");
 trackers.addEventListener("input", updateMagnet);

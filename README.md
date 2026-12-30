@@ -30,12 +30,14 @@ The **Theme** selector follows your system appearance by default. Choose **Light
 
 ## Deploy with NGINX
 
-The configuration in [deploy](deploy/) uses NGINX, Gunicorn, systemd, and Certbot on Ubuntu. The example hostname is `rarbg.example.com`. NGINX serves the existing frontend and forwards `/api/` to the Python application over a Unix socket.
+The configuration in [deploy](deploy/) uses NGINX, Gunicorn, systemd, and Certbot on Ubuntu. The example hostname is `rarbg.example.com`. NGINX serves the static assets and forwards document and `/api/` requests to the Python application over a Unix socket.
 
 1. Install Gunicorn and create a `rarbg-explorer` system user and group. Under `/var/www/rarbg.example.com/`, copy `static/` into `public/` and place `serve.py` and `wsgi.py` in `app/`.
 2. Copy the extracted SQLite file separately to `data/rarbg_db.sqlite`. Set the data directory to mode `0750` and the database to `0440`, both owned by `root:rarbg-explorer`. Install the service unit and enable it with systemd.
 3. Enable the port 80 server block from the NGINX configuration, then use Certbot's webroot authenticator with `/var/lib/letsencrypt` to issue a certificate for the hostname. Enable the HTTPS block once the certificate is present, then test and reload NGINX.
 4. Install `deploy/renew-nginx.sh` as an executable in Certbot's renewal deploy-hooks directory. It checks and reloads NGINX after this site's certificate renews. After replacing the app or database, restart the API service to refresh its catalog summary.
+
+The rendered HTML includes Open Graph and X card metadata for the catalog and shared detail pages. Canonical and preview image URLs use the HTTPS virtual host. The bundled Apple touch icons support Home Screen bookmarks on iPhone and iPad.
 
 ## Browse the catalog
 
@@ -45,6 +47,8 @@ The configuration in [deploy](deploy/) uses NGINX, Gunicorn, systemd, and Certbo
 - Click an IMDb ID or the IMDb button on a detail page to open the title page in a new tab. Links use IMDb’s published locale paths when available, including separate versions for Spanish in Spain and French in Canada. Other locales use the standard IMDb title URL.
 - Click 🧲 to copy a magnet link, 🚀 to open it in your default BitTorrent client, or 🔍 to search for the info hash on EXT.TO in a new tab. These actions are available in the listings and on the detail page. Both magnet buttons use the current tracker list.
 - Expand **Build magnet link** in an entry's details to copy a link built from its hash, title, and available byte size. Edit the prefilled tracker list one URL per line, or clear it for a trackerless link.
+
+- **Share this torrent** opens the device’s share sheet when available. On other browsers, it copies the detail-page link.
 
 ## SQLite data
 

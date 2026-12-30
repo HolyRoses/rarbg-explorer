@@ -7,11 +7,12 @@ import sqlite3
 import webbrowser
 from contextlib import closing
 from datetime import date
-from html import unescape
+from html import escape, unescape
 from html.entities import html5
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from string import Template
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 APP_DIR = Path(__file__).resolve().parent
 FIELDS = "id, hash, title, dt, cat, size, ext_id, imdb"
@@ -29,14 +30,18 @@ GROUPS = {
     "books": ("Books", "ebooks"),
     "adult": ("Adult", "xxx"),
 }
+PAGE_PATHS = {"/", "/index.html"}
 ASSETS = {
-    "/": ("index.html", "text/html; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/i18n.js": ("i18n.js", "text/javascript; charset=utf-8"),
     "/theme.js": ("theme.js", "text/javascript; charset=utf-8"),
     "/rarbg-logo.png": ("rarbg-logo.png", "image/png"),
     "/favicon.ico": ("favicon.ico", "image/vnd.microsoft.icon"),
+    "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
+    "/apple-touch-icon-167.png": ("apple-touch-icon-167.png", "image/png"),
+    "/apple-touch-icon-152.png": ("apple-touch-icon-152.png", "image/png"),
+    "/social-preview.jpg": ("social-preview.jpg", "image/jpeg"),
 }
 
 
@@ -226,10 +231,59 @@ def browse(database, meta, params):
     }
 
 
+def render_page(template, origin, query, database, catalog):
+    params = parse_qs(query, keep_blank_values=True)
+    record = None
+    for field, pattern in (("hash", r"[0-9a-fA-F]{40}"), ("id", r"[1-9][0-9]{0,18}")):
+        if field not in params:
+            continue
+        value = params[field][0]
+        if re.fullmatch(pattern, value) and (field != "id" or int(value) <= 2**63 - 1):
+            with closing(connect(database)) as connection:
+                rows = browse(connection, catalog, {"field": [field], "q": [value]})["rows"]
+            if rows:
+                record = rows[0]
+        break
+
+    app_title = "RARBG Explorer"
+    preview_title = app_title
+    page_title = app_title
+    catalog_description = "Browse and search release metadata in the RARBG SQLite archive."
+    description = catalog_description
+    canonical = origin + "/"
+    if record:
+        preview_title = record["title"] or "Entry details"
+        page_title = f"{preview_title} · {app_title}"
+        details = [record["cat"], (record["dt"] or "")[:10]]
+        if record["size"] is not None:
+            details.append(f'{record["size"]:,} bytes')
+        description = " · ".join(filter(None, details)) or description
+        if re.fullmatch(r"[0-9a-fA-F]{40}", record["hash"] or ""):
+            canonical += "?" + urlencode({"hash": record["hash"].upper()})
+        else:
+            canonical += "?" + urlencode({"id": record["id"]})
+
+    image_url = escape(origin + "/social-preview.jpg")
+    image_secure_tag = (
+        f'  <meta property="og:image:secure_url" content="{image_url}">\n'
+        if origin.startswith("https://") else ""
+    )
+    return template.substitute(
+        page_title=escape(page_title),
+        preview_title=escape(preview_title),
+        description=escape(description),
+        catalog_description=escape(catalog_description),
+        canonical_url=escape(canonical),
+        image_url=image_url,
+        image_secure_tag=image_secure_tag,
+    ).encode("utf-8")
+
+
 class ExplorerServer(ThreadingHTTPServer):
     def __init__(self, port, database):
         self.database = database
         self.meta = metadata(database)
+        self.page_template = Template((APP_DIR / "static" / "index.html").read_text(encoding="utf-8"))
         self.assets = {
             url: ((APP_DIR / "static" / name).read_bytes(), mime)
             for url, (name, mime) in ASSETS.items()
@@ -251,6 +305,8 @@ class ExplorerHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy",
                          "default-src 'self'; base-uri 'none'; frame-ancestors 'none'")
         self.end_headers()
+        if self.command == "HEAD":
+            return
         try:
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
@@ -267,7 +323,13 @@ class ExplorerHandler(BaseHTTPRequestHandler):
 
         url = urlsplit(self.path)
         try:
-            if url.path in self.server.assets:
+            if url.path in PAGE_PATHS:
+                body = render_page(
+                    self.server.page_template, f'http://{self.headers["Host"]}',
+                    url.query, self.server.database, self.server.meta,
+                )
+                self.reply(200, body, "text/html; charset=utf-8")
+            elif url.path in self.server.assets:
                 self.reply(200, *self.server.assets[url.path])
             elif url.path == "/api/catalog":
                 self.json(200, self.server.meta)
@@ -283,6 +345,9 @@ class ExplorerHandler(BaseHTTPRequestHandler):
         except sqlite3.Error as error:
             self.log_error("%s", error)
             self.json(500, {"error": "The SQLite query failed. See the server terminal for details."})
+
+
+    do_HEAD = do_GET
 
 
 def main():

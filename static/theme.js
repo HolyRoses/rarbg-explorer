@@ -14,7 +14,10 @@
 
   function applyTheme() {
     const systemAppearance = systemTheme.matches ? "dark" : "light";
-    document.documentElement.dataset.theme = theme === "auto" ? systemAppearance : theme;
+    const appearance = theme === "auto" ? systemAppearance : theme;
+    document.documentElement.dataset.theme = appearance;
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = appearance === "dark" ? "#181715" : "#f7f6f2";
   }
 
   applyTheme();

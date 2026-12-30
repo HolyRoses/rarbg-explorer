@@ -1,10 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" prefix="og: https://ogp.me/ns#">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RARBG Explorer</title>
+  <title>$page_title</title>
+  <meta name="description" content="$description" data-catalog-description="$catalog_description">
+  <meta name="theme-color" content="#f7f6f2">
+  <meta name="application-name" content="RARBG Explorer">
+  <meta name="apple-mobile-web-app-title" content="RARBG Explorer">
+  <link rel="canonical" href="$canonical_url">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RARBG Explorer">
+  <meta property="og:title" content="$preview_title">
+  <meta property="og:description" content="$description">
+  <meta property="og:url" content="$canonical_url">
+  <meta property="og:image" content="$image_url">
+$image_secure_tag  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="RARBG SQLite Explorer">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="$preview_title">
+  <meta name="twitter:description" content="$description">
+  <meta name="twitter:image" content="$image_url">
+  <meta name="twitter:image:alt" content="RARBG SQLite Explorer">
   <link rel="icon" href="/favicon.ico" type="image/vnd.microsoft.icon">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152.png">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/app.css">
   <script src="/i18n.js" defer></script>
@@ -134,7 +157,16 @@
     <section id="detail-page" class="detail-page" aria-labelledby="detail-title" hidden>
       <h1 id="detail-title" tabindex="-1"><bdi id="detail-name" data-translate>Entry details</bdi></h1>
       <p id="detail-message" class="detail-message" role="status" data-translate>Loading entries…</p>
-      <div id="detail-shortcuts" class="detail-shortcuts" hidden></div>
+      <div id="detail-actions" hidden>
+        <div id="detail-shortcuts" class="detail-shortcuts">
+          <button id="share-torrent" type="button" class="secondary detail-action">
+            <span aria-hidden="true">↗</span>
+            <span data-translate>Share this torrent</span>
+          </button>
+        </div>
+        <p id="share-status" class="detail-share-status" role="status"></p>
+        <input id="share-url" class="detail-share-url" type="url" dir="ltr" readonly hidden aria-label="Torrent link" data-translate-label>
+      </div>
       <div id="detail-content" class="detail-content" hidden>
         <section class="detail-card" aria-labelledby="metadata-title">
           <h2 id="metadata-title" data-translate>Entry details</h2>

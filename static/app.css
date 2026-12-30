@@ -281,6 +281,10 @@ tbody tr:last-child td { border-bottom: 0; }
 [dir="rtl"] #catalog-back-arrow { transform: scaleX(-1); }
 .detail-action { display: inline-flex; align-items: center; justify-content: center; font-weight: 650; text-decoration: none; }
 .detail-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; margin-top: 21px; }
+#share-torrent { gap: 4px; }
+.detail-share-status { margin: 0; color: var(--muted); font-size: 12px; }
+.detail-share-status:not(:empty), .detail-share-url { margin-top: 8px; }
+.detail-share-url { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font: 12px var(--mono); }
 .detail-card, .magnet-builder { min-width: 0; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
 .detail-card { padding: 15px 16px 4px; }
 .detail-card h2 { margin: 0 0 11px; font-size: 16px; }
