@@ -54,7 +54,7 @@ python3 serve.py --open
 
 On Ubuntu, the example systemd service reads credentials from the optional `/etc/rarbg-explorer/tmdb.env` file. Create it with mode `0600` and add `TMDB_READ_ACCESS_TOKEN=your_token` or `TMDB_API_KEY=your_key`. Restart `rarbg-explorer.service` after setting the credential. Use the accompanying NGINX configuration to allow poster images from `image.tmdb.org`.
 
-Only an opened detail page requests TMDB metadata. The lookup uses its IMDb title ID and the active interface language. The server does not save or cache the metadata or posters, and the SQLite catalog remains read-only. Entries without a match keep their existing release details.
+Only an opened detail page requests TMDB metadata. The lookup uses its IMDb title ID and the active interface language. The server does not save or cache the metadata or posters, and the SQLite catalog remains read-only. Entries without a match keep their existing release details. If TMDB returns a watch link for the country inferred from the active locale, **Where to watch** opens that country’s TMDB watch page in a new tab. Streaming availability data comes from JustWatch.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. The TMDB logo is credited to Travis Bell and included without modification under CC BY-SA 4.0. [TMDB attribution](https://developer.themoviedb.org/docs/faq) · [Logo source](https://commons.wikimedia.org/wiki/File:Tmdb.new.logo.svg) · [Licence](https://creativecommons.org/licenses/by-sa/4.0/)
 

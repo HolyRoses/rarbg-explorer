@@ -22,9 +22,11 @@ const detailName = byId("detail-name");
 const detailMessage = byId("detail-message");
 const detailActions = byId("detail-actions");
 const detailShortcuts = byId("detail-shortcuts");
+const detailWatch = byId("detail-watch");
 const detailContent = byId("detail-content");
 const tmdbDetails = byId("tmdb-details");
 const tmdbCredits = byId("tmdb-credits");
+const watchCredit = byId("watch-credit");
 const tmdbPoster = byId("tmdb-poster");
 const tmdbGenres = byId("tmdb-genres");
 const shareTorrent = byId("share-torrent");
@@ -563,6 +565,11 @@ function updateMagnet() {
 function clearTmdb() {
   tmdbRequest?.abort();
   tmdbRequest = null;
+  if (detailWatch) {
+    detailWatch.hidden = true;
+    detailWatch.removeAttribute("href");
+  }
+  if (watchCredit) watchCredit.hidden = true;
   if (!tmdbDetails) return;
   tmdbDetails.hidden = true;
   if (tmdbCredits) {
@@ -601,6 +608,11 @@ async function loadTmdb(row) {
     if (metadata.poster_url) {
       tmdbPoster.src = metadata.poster_url;
       tmdbPoster.hidden = false;
+    }
+    if (detailWatch && metadata.watch_url) {
+      detailWatch.href = metadata.watch_url;
+      detailWatch.hidden = false;
+      if (watchCredit) watchCredit.hidden = false;
     }
     byId("tmdb-source").href = metadata.url;
     tmdbDetails.hidden = false;
@@ -666,6 +678,7 @@ function showDetails(row) {
     imdb.title = "IMDb";
     shortcuts.push(imdb);
   }
+  if (detailWatch) shortcuts.push(detailWatch);
   detailShortcuts.replaceChildren(...shortcuts, shareTorrent);
   detailActions.hidden = false;
   const details = byId("detail-fields");

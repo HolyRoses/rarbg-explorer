@@ -55,7 +55,7 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
   <main>
     <header class="page-head">
       <div id="catalog-heading">
-        <h1 tabindex="-1" data-translate>Archive explorer</h1>
+        <h1 tabindex="-1" data-translate>RARBG Explorer</h1>
         <p data-translate>Browse release metadata from the RARBG SQLite archive.</p>
       </div>
       <a id="back-to-catalog" class="secondary detail-action" href="/" hidden>
@@ -159,6 +159,7 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
       <p id="detail-message" class="detail-message" role="status" data-translate>Loading entries…</p>
       <div id="detail-actions" hidden>
         <div id="detail-shortcuts" class="detail-shortcuts">
+          <a id="detail-watch" class="secondary detail-action" target="_blank" rel="noopener noreferrer" hidden data-translate>Where to watch</a>
           <button id="share-torrent" type="button" class="secondary detail-action">
             <span aria-hidden="true">↗</span>
             <span data-translate>Share this torrent</span>
@@ -205,6 +206,7 @@ $image_secure_tag  <meta property="og:image:type" content="image/jpeg">
       <details id="tmdb-credits" class="tmdb-credits" hidden>
         <summary data-translate>Credits</summary>
         <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <p id="watch-credit" hidden data-translate>Streaming availability data from JustWatch.</p>
       </details>
     </section>
   </main>

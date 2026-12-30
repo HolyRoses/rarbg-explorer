@@ -77,6 +77,14 @@ def text(value):
     return value.strip() if isinstance(value, str) else ""
 
 
+def watch_link(data, country):
+    providers = data.get("watch/providers")
+    results = providers.get("results") if isinstance(providers, dict) else None
+    availability = results.get(country) if isinstance(results, dict) else None
+    link = text(availability.get("link")) if isinstance(availability, dict) else ""
+    return link if link.startswith("https://www.themoviedb.org/") else ""
+
+
 def title_metadata(imdb_id, language):
     if not IMDB_ID.fullmatch(imdb_id or ""):
         return None
@@ -96,7 +104,7 @@ def title_metadata(imdb_id, language):
     else:
         return None
 
-    data = request_json(f"{media_type}/{media_id}", language)
+    data = request_json(f"{media_type}/{media_id}", language, append_to_response="watch/providers")
     if data.get("id") != media_id or data.get("adult") is True:
         return None
 
@@ -124,4 +132,5 @@ def title_metadata(imdb_id, language):
         "genres": [name for name in names if name],
         "poster_url": IMAGE + poster if POSTER_PATH.fullmatch(poster) else "",
         "url": f"https://www.themoviedb.org/{media_type}/{media_id}",
+        "watch_url": watch_link(data, language.partition("-")[2]),
     }
