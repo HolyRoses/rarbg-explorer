@@ -7,6 +7,7 @@ import sqlite3
 import webbrowser
 from contextlib import closing
 from datetime import date
+from html.entities import html5
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -14,6 +15,10 @@ from urllib.parse import parse_qs, urlsplit
 APP_DIR = Path(__file__).resolve().parent
 FIELDS = "id, hash, title, dt, cat, size, ext_id, imdb"
 SEARCH_FIELDS = {"id": "id", "hash": "hash", "external": "ext_id", "imdb": "imdb"}
+TITLE_ENTITY = re.compile(r"&([A-Za-z][A-Za-z0-9]*;)")
+C1_CONTROL = re.compile(r"[\x80-\x9f]")
+CYRILLIC_BYTE_PAIR = re.compile(r"[\xd0\xd1][\x80-\xbf]")
+INCOMPLETE_CYRILLIC = re.compile(r"[\xd0\xd1]\ufffd|(?:[\xd0\xd1]|&ETH|&Ntilde)\Z")
 GROUPS = {
     "movies": ("Movies", "movies"),
     "tv": ("TV", "tv"),
@@ -87,13 +92,25 @@ def escape_like(word):
 
 
 def readable_title(title):
+    if not title or title.isascii():
+        return title
+
     # Some archived titles contain UTF-8 bytes that were read as Latin-1.
-    while title and not title.isascii():
+    while not title.isascii():
         try:
             title = title.encode("latin-1").decode("utf-8")
         except UnicodeError:
             break
-    return title
+
+    title = TITLE_ENTITY.sub(lambda entity: html5.get(entity[1], entity[0]), title)
+    if "\ufffd" not in title and not C1_CONTROL.search(title):
+        return title
+
+    # HTML escaping and missing bytes can prevent decoding a whole title.
+    restored = CYRILLIC_BYTE_PAIR.sub(lambda pair: pair[0].encode("latin-1").decode("utf-8"), title)
+    if restored == title:
+        return title
+    return INCOMPLETE_CYRILLIC.sub("\ufffd", restored)
 
 
 def browse(database, meta, params):
