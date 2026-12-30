@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "SQLite のクエリに失敗しました。詳細はサーバーのターミナルを確認してください。",
   "Max number of fields exceeded": "フィールド数が上限を超えています",
   "Language": "言語",
-  "Browser default": "ブラウザーの既定値"
+  "Browser default": "ブラウザーの既定値",
+  "Theme": "テーマ",
+  "System": "システム",
+  "Light": "ライト",
+  "Dark": "ダーク"
 }

@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "Kueri SQLite gagal. Lihat terminal server untuk mengetahui detailnya.",
   "Max number of fields exceeded": "Jumlah kolom melebihi batas",
   "Language": "Bahasa",
-  "Browser default": "Bahasa bawaan peramban"
+  "Browser default": "Bahasa bawaan peramban",
+  "Theme": "Tema",
+  "System": "Sistem",
+  "Light": "Terang",
+  "Dark": "Gelap"
 }

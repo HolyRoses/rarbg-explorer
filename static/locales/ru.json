@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "Ошибка запроса SQLite. Подробности указаны в терминале сервера.",
   "Max number of fields exceeded": "Превышено максимальное количество полей",
   "Language": "Язык",
-  "Browser default": "Язык браузера"
+  "Browser default": "Язык браузера",
+  "Theme": "Тема",
+  "System": "Системная",
+  "Light": "Светлая",
+  "Dark": "Тёмная"
 }

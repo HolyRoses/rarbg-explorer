@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "درخواست SQLite ناموفق بود. جزئیات را در پایانهٔ سرور ببینید.",
   "Max number of fields exceeded": "تعداد فیلدها از حد مجاز بیشتر است",
   "Language": "زبان",
-  "Browser default": "زبان پیش‌فرض مرورگر"
+  "Browser default": "زبان پیش‌فرض مرورگر",
+  "Theme": "پوسته",
+  "System": "سیستم",
+  "Light": "روشن",
+  "Dark": "تیره"
 }

@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "A consulta SQLite falhou. Consulte o terminal do servidor para mais detalhes.",
   "Max number of fields exceeded": "Número máximo de campos excedido",
   "Language": "Idioma",
-  "Browser default": "Idioma do navegador"
+  "Browser default": "Idioma do navegador",
+  "Theme": "Tema",
+  "System": "Sistema",
+  "Light": "Claro",
+  "Dark": "Escuro"
 }

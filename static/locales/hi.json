@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "SQLite क्वेरी विफल रही। अधिक जानकारी के लिए सर्वर टर्मिनल देखें।",
   "Max number of fields exceeded": "फ़ील्ड की अधिकतम संख्या पार हो गई",
   "Language": "भाषा",
-  "Browser default": "ब्राउज़र की डिफ़ॉल्ट भाषा"
+  "Browser default": "ब्राउज़र की डिफ़ॉल्ट भाषा",
+  "Theme": "थीम",
+  "System": "सिस्टम",
+  "Light": "हल्की",
+  "Dark": "गहरी"
 }

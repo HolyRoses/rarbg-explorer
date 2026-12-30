@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "Die SQLite-Abfrage ist fehlgeschlagen. Einzelheiten stehen im Serverterminal.",
   "Max number of fields exceeded": "Die maximale Anzahl an Feldern wurde überschritten",
   "Language": "Sprache",
-  "Browser default": "Browsersprache"
+  "Browser default": "Browsersprache",
+  "Theme": "Design",
+  "System": "System",
+  "Light": "Hell",
+  "Dark": "Dunkel"
 }

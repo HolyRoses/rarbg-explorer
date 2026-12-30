@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "SQLite 查詢失敗。請查看伺服器終端機以瞭解詳細資料。",
   "Max number of fields exceeded": "已超過欄位數量上限",
   "Language": "語言",
-  "Browser default": "瀏覽器預設語言"
+  "Browser default": "瀏覽器預設語言",
+  "Theme": "佈景主題",
+  "System": "跟隨系統",
+  "Light": "淺色",
+  "Dark": "深色"
 }

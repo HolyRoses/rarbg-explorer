@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "SQLite 查询失败。请查看服务器终端了解详情。",
   "Max number of fields exceeded": "已超过字段数量上限",
   "Language": "语言",
-  "Browser default": "浏览器默认语言"
+  "Browser default": "浏览器默认语言",
+  "Theme": "主题",
+  "System": "跟随系统",
+  "Light": "浅色",
+  "Dark": "深色"
 }

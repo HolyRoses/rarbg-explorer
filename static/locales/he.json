@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "שאילתת SQLite נכשלה. פרטים נוספים מופיעים במסוף השרת.",
   "Max number of fields exceeded": "מספר השדות חורג מהמותר",
   "Language": "שפה",
-  "Browser default": "ברירת המחדל של הדפדפן"
+  "Browser default": "ברירת המחדל של הדפדפן",
+  "Theme": "ערכת נושא",
+  "System": "מערכת",
+  "Light": "בהיר",
+  "Dark": "כהה"
 }

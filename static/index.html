@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RARBG Explorer</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/app.css">
   <script src="/i18n.js" defer></script>
   <script src="/app.js" defer></script>
@@ -33,8 +34,8 @@
         <h1 data-translate>Archive explorer</h1>
         <p data-translate>Browse release metadata from the RARBG SQLite archive.</p>
       </div>
-      <label class="language-picker">
-        <span data-translate>Language</span>
+      <div class="page-settings">
+        <label for="language" data-translate>Language</label>
         <select id="language" disabled>
           <option value="" data-translate>Browser default</option>
           <option value="en" lang="en">English</option>
@@ -59,7 +60,13 @@
           <option value="zh-Hans" lang="zh-Hans">简体中文</option>
           <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
         </select>
-      </label>
+        <label for="theme" data-translate>Theme</label>
+        <select id="theme" disabled>
+          <option value="auto" data-translate>System</option>
+          <option value="light" data-translate>Light</option>
+          <option value="dark" data-translate>Dark</option>
+        </select>
+      </div>
     </header>
     <section class="stats" aria-label="Archive summary" data-translate-label>
       <div class="stat"><span data-translate>Total entries</span><strong id="entry-count">—</strong></div>

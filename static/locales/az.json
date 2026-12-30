@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "SQLite sorğusu uğursuz oldu. Təfərrüatlar üçün server terminalına baxın.",
   "Max number of fields exceeded": "Sahələrin maksimum sayı aşıldı",
   "Language": "Dil",
-  "Browser default": "Brauzerin dili"
+  "Browser default": "Brauzerin dili",
+  "Theme": "Mövzu",
+  "System": "Sistem",
+  "Light": "Açıq",
+  "Dark": "Tünd"
 }

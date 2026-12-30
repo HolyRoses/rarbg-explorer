@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "La consulta SQLite ha fallat. Consulta el terminal del servidor per obtenir més informació.",
   "Max number of fields exceeded": "S’ha superat el nombre màxim de camps",
   "Language": "Idioma",
-  "Browser default": "Idioma del navegador"
+  "Browser default": "Idioma del navegador",
+  "Theme": "Tema",
+  "System": "Sistema",
+  "Light": "Clar",
+  "Dark": "Fosc"
 }

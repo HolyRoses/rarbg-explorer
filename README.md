@@ -24,6 +24,8 @@ Choose Spanish (Spain or Mexico) or French (France or Canada) to set regional da
 
 The interface supports Azerbaijani, Bengali, Bulgarian, Catalan, English, French, German, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Persian, Portuguese, Russian, Simplified Chinese, Spanish, and Traditional Chinese. English is the fallback. Hebrew and Persian use right-to-left layouts. Dates follow the Gregorian calendar and use regional formatting, as do numbers. Archived titles, identifiers, and category codes appear as stored.
 
+The **Theme** selector follows your system appearance by default. Choose **Light** or **Dark** to save an override for this browser and address, or choose **System** to follow your system again. The macOS launcher uses port 8765 so it can reuse the saved settings across launches.
+
 ## Deploy with NGINX
 
 The configuration in [deploy](deploy/) uses NGINX, Gunicorn, systemd, and Certbot on Ubuntu. The example hostname is `rarbg.example.com`. NGINX serves the existing frontend and forwards `/api/` to the Python application over a Unix socket.

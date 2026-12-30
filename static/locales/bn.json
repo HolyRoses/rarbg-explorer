@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "SQLite কোয়েরি ব্যর্থ হয়েছে। বিস্তারিত জানতে সার্ভারের টার্মিনাল দেখুন।",
   "Max number of fields exceeded": "ক্ষেত্রের সংখ্যা সর্বোচ্চ সীমা ছাড়িয়েছে",
   "Language": "ভাষা",
-  "Browser default": "ব্রাউজারের ডিফল্ট ভাষা"
+  "Browser default": "ব্রাউজারের ডিফল্ট ভাষা",
+  "Theme": "থিম",
+  "System": "সিস্টেম",
+  "Light": "হালকা",
+  "Dark": "গাঢ়"
 }

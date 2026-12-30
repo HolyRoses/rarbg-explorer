@@ -103,5 +103,9 @@
   "The SQLite query failed. See the server terminal for details.": "Заявката към SQLite е неуспешна. Вижте терминала на сървъра за подробности.",
   "Max number of fields exceeded": "Максималният брой полета е надвишен",
   "Language": "Език",
-  "Browser default": "Език на браузъра"
+  "Browser default": "Език на браузъра",
+  "Theme": "Тема",
+  "System": "Системна",
+  "Light": "Светла",
+  "Dark": "Тъмна"
 }
