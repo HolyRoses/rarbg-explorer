@@ -29,6 +29,8 @@ ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/i18n.js": ("i18n.js", "text/javascript; charset=utf-8"),
     "/theme.js": ("theme.js", "text/javascript; charset=utf-8"),
+    "/rarbg-logo.png": ("rarbg-logo.png", "image/png"),
+    "/favicon.ico": ("favicon.ico", "image/vnd.microsoft.icon"),
 }
 
 

@@ -2,6 +2,8 @@
 
 A local, read-only browser for the RARBG SQLite catalog. It requires Python 3 and runs without package installs or external services.
 
+The logo and favicon are served locally. The logo comes from the image referenced by the May 30, 2023 homepage, and the favicon comes from an April 2023 capture of `rarbg.to/favicon.ico`. [Archived homepage](https://arquivo.pt/noFrame/replay/20230530011753/http://rarbg.to/index80.php), [logo file](https://arquivo.pt/noFrame/replay/20230202121143id_/https://dyncdn.me/static/20/img/logo_dark_nodomain2_optimized.png), [favicon file](https://arquivo.pt/noFrame/replay/20230430051839id_/https://rarbg.to/favicon.ico).
+
 ## Run locally
 
 The source archive, `rarbg_db.zip`, has the BitTorrent info hash `a2ca83e177df5cb1966dfc1d262bc751e4987405`. The ZIP and SQLite database are excluded from the repository.
