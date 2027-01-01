@@ -194,20 +194,26 @@ def browse(database, meta, params):
         total = None
         if field == "title":
             pattern = "%" + "%".join(escape_like(word) for word in term.split()) + "%"
-            patterns = [pattern]
-            if not pattern.isascii():
-                # The snapshot includes titles misread as Latin-1 once or twice.
-                misread = pattern.encode("utf-8").decode("latin-1")
-                patterns.extend((misread, misread.encode("utf-8").decode("latin-1")))
-            matches = ["title LIKE ? ESCAPE '!'"] * len(patterns)
-            # Multibyte titles can have encoding damage. Escapes can be ASCII-only.
-            matches.append(
-                "CASE WHEN length(CAST(title AS BLOB)) > length(title) "
-                "OR (instr(title, '&') > 0 AND instr(title, ';') > 0) "
-                "THEN searchable_title(title) LIKE ? ESCAPE '!' END"
+            raw_match = "title LIKE ? ESCAPE '!'"
+            corrected_match = "searchable_title(title) LIKE ? ESCAPE '!'"
+            correction_candidate = (
+                "length(CAST(title AS BLOB)) > length(title) "
+                "OR (instr(title, '&') > 0 AND instr(title, ';') > 0)"
             )
-            conditions.append("(" + " OR ".join(matches) + ")")
-            values.extend((*patterns, pattern.casefold()))
+            if pattern.isascii():
+                conditions.append(
+                    f"({raw_match} OR CASE WHEN {correction_candidate} THEN {corrected_match} END)"
+                )
+                values.extend((pattern, pattern.casefold()))
+            else:
+                # A Unicode pattern cannot match a plain ASCII title. CASE skips
+                # all three raw LIKE checks and the correction on those rows.
+                # ASCII HTML entities can still decode to Unicode.
+                misread = pattern.encode("utf-8").decode("latin-1")
+                double_misread = misread.encode("utf-8").decode("latin-1")
+                matches = " OR ".join((raw_match, raw_match, raw_match, corrected_match))
+                conditions.append(f"(CASE WHEN {correction_candidate} THEN ({matches}) END)")
+                values.extend((pattern, misread, double_misread, pattern.casefold()))
         elif field == "hash":
             conditions.append("hash IN (?, ?)")
             values.extend((term.upper(), term.lower()))
